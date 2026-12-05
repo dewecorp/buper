@@ -29,6 +29,11 @@ $izin = getTeksIzin($conn);
             }
         }
     </script>
+    <style>
+        /* Pastikan numbering (1, 2, 3) tampil pada daftar instruksi izin. */
+        #izinInformasi ol { list-style: decimal; padding-left: 1.25rem; margin: 0; }
+        #izinInformasi ol li { margin-bottom: 0.25rem; }
+    </style>
     <?php if (!empty($logoIzin)): ?>
     <link rel="icon" href="../<?= e($logoIzin) ?>">
     <?php endif; ?>
@@ -52,7 +57,7 @@ include __DIR__ . '/page_header.php';
                 <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
-                <div class="text-sm text-gray-700 space-y-2">
+                <div id="izinInformasi" class="text-sm text-gray-700 space-y-2">
                     <?= safeHtml($izin['informasi']) ?>
                 </div>
             </div>
