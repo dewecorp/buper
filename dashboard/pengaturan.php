@@ -152,22 +152,37 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
                 <p class="text-xs text-gray-400 mt-2">Animasi otomatis dinonaktifkan untuk pengunjung yang mengaktifkan pengaturan "kurangi gerakan" di perangkatnya.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <?php foreach ($settings as $s): ?>
-                    <?php if (in_array($s['nama_pengaturan'], array_merge(['logo','logo_pramuka','logo_wosm','versi'], $animKeys))) continue; ?>
-                    <div class="<?= in_array($s['nama_pengaturan'], ['lokasi_map', 'izin_informasi'], true) ? 'md:col-span-2' : '' ?>">
-                        <label class="block text-sm font-medium text-gray-700 mb-1"><?= e($s['keterangan'] ?? $s['nama_pengaturan']) ?></label>
-                        <?php if ($s['nama_pengaturan'] === 'lokasi_map'): ?>
-                            <textarea name="settings[<?= e($s['nama_pengaturan']) ?>]" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none font-mono text-xs"><?= e($s['nilai']) ?></textarea>
-                        <?php elseif ($s['nama_pengaturan'] === 'izin_informasi'): ?>
-                            <textarea id="editor_izin_informasi" name="settings[izin_informasi]" rows="12" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"><?= safeHtml($s['nilai']) ?></textarea>
-                        <?php else: ?>
-                            <?php $isSecret = $s['nama_pengaturan'] === 'wa_api_key'; ?>
-                            <input type="<?= $isSecret ? 'password' : 'text' ?>" name="settings[<?= e($s['nama_pengaturan']) ?>]" value="<?= $isSecret ? '' : e($s['nilai']) ?>" placeholder="<?= $isSecret && $s['nilai'] !== '' ? 'Tersimpan — kosongkan untuk mempertahankan' : '' ?>" autocomplete="off" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                        <?php endif; ?>
+            <?php
+            $sectionTeks = [
+                'Pengaturan Umum' => ['nama_website', 'tagline', 'jam_buka', 'kapasitas_max', 'email_admin', 'telepon_admin', 'alamat_buper', 'tentangSingkat', 'wa_api_key'],
+                'Informasi & Kontak Kwarcab' => ['ketua_kwarcab', 'alamat_kwarcab', 'telp_kwarcab', 'website_kwarcab', 'email_kwarcab', 'wa_pengelola'],
+                'Lokasi' => ['lokasi_map'],
+                'Teks Halaman Izin' => ['izin_judul', 'izin_subjudul', 'izin_informasi'],
+            ];
+            ?>
+            <?php foreach ($sectionTeks as $sectionNama => $sectionKeys): ?>
+                <?php $sectionRows = array_values(array_filter($settings, fn($s) => in_array($s['nama_pengaturan'], $sectionKeys, true))); ?>
+                <?php if (empty($sectionRows)) continue; ?>
+                <div class="bg-white rounded-lg shadow p-6 border border-gray-200 mb-6">
+                    <h3 class="text-sm font-semibold text-gray-800 mb-1"><?= e($sectionNama) ?></h3>
+                    <p class="text-xs text-gray-500 mb-4">Atur data pada kategori ini.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <?php foreach ($sectionRows as $s): ?>
+                            <div class="<?= in_array($s['nama_pengaturan'], ['lokasi_map', 'izin_informasi'], true) ? 'md:col-span-2' : '' ?>">
+                                <label class="block text-sm font-medium text-gray-700 mb-1"><?= e($s['keterangan'] ?? $s['nama_pengaturan']) ?></label>
+                                <?php if ($s['nama_pengaturan'] === 'lokasi_map'): ?>
+                                    <textarea name="settings[<?= e($s['nama_pengaturan']) ?>]" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none font-mono text-xs"><?= e($s['nilai']) ?></textarea>
+                                <?php elseif ($s['nama_pengaturan'] === 'izin_informasi'): ?>
+                                    <textarea id="editor_izin_informasi" name="settings[izin_informasi]" rows="12" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"><?= safeHtml($s['nilai']) ?></textarea>
+                                <?php else: ?>
+                                    <?php $isSecret = $s['nama_pengaturan'] === 'wa_api_key'; ?>
+                                    <input type="<?= $isSecret ? 'password' : 'text' ?>" name="settings[<?= e($s['nama_pengaturan']) ?>]" value="<?= $isSecret ? '' : e($s['nilai']) ?>" placeholder="<?= $isSecret && $s['nilai'] !== '' ? 'Tersimpan — kosongkan untuk mempertahankan' : '' ?>" autocomplete="off" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
-                <?php endforeach; ?>
-            </div>
+                </div>
+            <?php endforeach; ?>
         </form>
     </div>
 </main>
@@ -222,10 +237,10 @@ document.addEventListener('DOMContentLoaded', function() {
         CKEDITOR.config.allowedContent = true;
         CKEDITOR.replace('editor_izin_informasi', {
             height: 220,
+            allowedContent: { $self: { elements: CKEDITOR.dtd, attributes: true, styles: true, classes: true } },
             removePlugins: 'elementspath',
             resize_enabled: true,
-            versionCheck: false,
-            allowedContent: true
+            versionCheck: false
         });
     }
 });
