@@ -54,14 +54,15 @@ $namaWebBiaya = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
 <body class="bg-gray-50">
 <?php include __DIR__ . '/navbar.php'; ?>
 
-<section class="py-16">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-            <h1 class="text-3xl font-bold text-brown-800 mb-2">Biaya Penggunaan Buper</h1>
-            <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
-            <p class="text-gray-600 mt-4">Berikut adalah daftar biaya penggunaan Bumi Perkemahan.</p>
-        </div>
+<?php
+$pageTitle = 'Biaya Penggunaan';
+$pageSubtitle = 'Daftar biaya penggunaan fasilitas dan kegiatan di Bumi Perkemahan.';
+$pageIcon = 'bi-cash-coin';
+include __DIR__ . '/page_header.php';
+?>
 
+<section class="py-16">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
         <?php foreach ($kelompok as $kategori => $items): ?>
         <div class="mb-10">
             <div class="flex items-center gap-3 mb-4">
@@ -106,9 +107,7 @@ $namaWebBiaya = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
     </div>
 </section>
 
-<footer class="bg-brown-800 text-white py-8 text-center text-sm">
-    &copy; <?= date('Y') ?> <?= e($profil['nama_buper'] ?? 'Buper Jepara') ?>. All rights reserved.
-</footer>
+<?php include __DIR__ . '/footer.php'; ?>
 <button onclick="window.scrollTo({top:0,behavior:'smooth'})" id="backToTop" class="fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-purple-700 text-white shadow-lg hover:bg-purple-600 transition-opacity opacity-0 invisible flex items-center justify-center" style="transition: opacity 0.3s, visibility 0.3s">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
 </button>

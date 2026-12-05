@@ -34,30 +34,50 @@ $namaWebPengelola = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
     <link rel="icon" href="../<?= e($logoPengelola) ?>">
     <?php endif; ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .pengelola-card {
+            transition: translate 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .pengelola-card:hover {
+            translate: 0 -6px;
+            box-shadow: 0 18px 32px -12px rgba(62, 39, 35, 0.3);
+            border-color: #bcaaa4;
+        }
+        .pengelola-foto img { transition: transform 0.5s ease; }
+        .pengelola-card:hover .pengelola-foto img { transform: scale(1.07); }
+        @media (prefers-reduced-motion: reduce) {
+            .pengelola-card, .pengelola-foto img { transition: none !important; }
+            .pengelola-card:hover { translate: none !important; }
+            .pengelola-card:hover .pengelola-foto img { transform: none !important; }
+        }
+    </style>
 </head>
 <body class="bg-gray-50">
 <?php include __DIR__ . '/navbar.php'; ?>
 
-<section class="py-16">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-            <h1 class="text-3xl font-bold text-brown-800 mb-2">Susunan Pengelola</h1>
-            <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
-            <p class="text-gray-600 mt-4">Seluruh pengelola Bumi Perkemahan Kwartir Cabang Jepara.</p>
-        </div>
+<?php
+$pageTitle = 'Susunan Pengelola';
+$pageSubtitle = 'Seluruh pengelola Bumi Perkemahan Kwartir Cabang Jepara.';
+$pageIcon = 'bi-people-fill';
+include __DIR__ . '/page_header.php';
+?>
 
+<section class="py-16">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
         <div class="grid md:grid-cols-3 gap-8">
             <?php foreach ($pengelola_list as $p): ?>
-            <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-6 text-center hover:shadow-lg transition-shadow">
-                <div class="w-24 h-24 rounded-full mx-auto mb-4 bg-brown-700 flex items-center justify-center text-white text-2xl font-bold overflow-hidden">
+            <div class="pengelola-card bg-white rounded-2xl shadow-md border border-gray-200 p-5 min-h-[400px] flex flex-col text-center">
+                <div class="pengelola-foto w-full aspect-square rounded-xl bg-brown-700 flex items-center justify-center text-white overflow-hidden shadow-sm">
                     <?php if (!empty($p['foto'])): ?>
                         <img src="../<?= e($p['foto']) ?>" alt="<?= e($p['nama']) ?>" class="w-full h-full object-cover">
                     <?php else: ?>
-                        <i class="bi bi-person-fill text-3xl"></i>
+                        <i class="bi bi-person-fill text-7xl"></i>
                     <?php endif; ?>
                 </div>
-                <h3 class="text-lg font-bold text-brown-800"><?= e($p['nama']) ?></h3>
-                <p class="text-emerald-600 font-medium text-sm"><?= e($p['jabatan']) ?></p>
+                <div class="pt-5 pb-1 flex-1 flex flex-col items-center justify-center">
+                    <h3 class="text-lg font-bold text-brown-800"><?= e($p['nama']) ?></h3>
+                    <p class="text-emerald-600 font-medium text-sm"><?= e($p['jabatan']) ?></p>
+                </div>
             </div>
             <?php endforeach; ?>
             <?php if (empty($pengelola_list)): ?>
@@ -70,9 +90,7 @@ $namaWebPengelola = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
     </div>
 </section>
 
-<footer class="bg-brown-800 text-white py-8 text-center text-sm">
-    &copy; <?= date('Y') ?> <?= e($profil['nama_buper'] ?? 'Buper Jepara') ?>. All rights reserved.
-</footer>
+<?php include __DIR__ . '/footer.php'; ?>
 <!-- Back to Top -->
 <button onclick="window.scrollTo({top:0,behavior:'smooth'})" id="backToTop" class="fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-purple-700 text-white shadow-lg hover:bg-purple-600 transition-opacity opacity-0 invisible flex items-center justify-center" style="transition: opacity 0.3s, visibility 0.3s">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>

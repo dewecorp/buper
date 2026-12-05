@@ -10,14 +10,16 @@ $q_set = mysqli_query($conn, "SELECT nilai FROM pengaturan WHERE nama_pengaturan
 $r_set = mysqli_fetch_assoc($q_set);
 $tentangSingkat = $r_set['nilai'] ?? 'Bumi Perkemahan Kwartir Cabang Jepara menyediakan fasilitas perkemahan terbaik.';
 $namaWebsiteLanding = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
+$logoPramukaHero = getPengaturan($conn, 'logo_pramuka');
+$logoWosmLanding = getPengaturan($conn, 'logo_wosm');
 
 // Fetch fasilitas
-$q_fasilitas = mysqli_query($conn, "SELECT * FROM fasilitas ORDER BY nama_fasilitas ASC");
+$q_fasilitas = mysqli_query($conn, "SELECT * FROM fasilitas ORDER BY nama_fasilitas ASC LIMIT 3");
 $fasilitas_list = [];
 while ($row = mysqli_fetch_assoc($q_fasilitas)) $fasilitas_list[] = $row;
 
 // Fetch pengelola
-$q_pengelola = mysqli_query($conn, "SELECT * FROM pengelola WHERE status='aktif' ORDER BY urutan ASC LIMIT 6");
+$q_pengelola = mysqli_query($conn, "SELECT * FROM pengelola WHERE status='aktif' ORDER BY urutan ASC LIMIT 3");
 $pengelola_list = [];
 while ($row = mysqli_fetch_assoc($q_pengelola)) $pengelola_list[] = $row;
 
@@ -27,9 +29,12 @@ $biaya_list = [];
 while ($row = mysqli_fetch_assoc($q_biaya)) $biaya_list[] = $row;
 
 $base = '/';
+
+// Konfigurasi animasi section (diatur dari Dashboard > Pengaturan)
+$animasi = getLandingAnimasi($conn);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="<?= $animasi['aktif'] ? 'anim-enabled' : '' ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -59,13 +64,83 @@ $base = '/';
     <style>
         html { scroll-behavior: smooth; }
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .btn-anim {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+            will-change: transform;
+        }
+        .btn-anim::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.6s ease;
+            pointer-events: none;
+        }
+        .btn-anim:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.45);
+        }
+        .btn-anim:hover::after { left: 130%; }
+        .btn-anim:active { transform: translateY(-1px) scale(0.99); }
+        .pengelola-card {
+            transition: translate 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .pengelola-card:hover {
+            translate: 0 -6px;
+            box-shadow: 0 18px 32px -12px rgba(62, 39, 35, 0.3);
+            border-color: #bcaaa4;
+        }
+        .pengelola-foto img { transition: transform 0.5s ease; }
+        .pengelola-card:hover .pengelola-foto img { transform: scale(1.07); }
+        details.menu-group > summary { list-style: none; cursor: pointer; }
+        details.menu-group > summary::-webkit-details-marker { display: none; }
+        details.menu-group[open] .menu-chevron { transform: rotate(180deg); }
+        .menu-chevron { transition: transform 0.2s ease; }
+        @media (hover: hover) {
+            section [class~="rounded-2xl"][class~="shadow-md"],
+            section [class~="rounded-2xl"][class~="shadow-lg"],
+            section [class~="rounded-2xl"][class~="border"],
+            section [class~="rounded-2xl"][class~="bg-gradient-to-r"],
+            section [class~="rounded-3xl"][class~="shadow-lg"],
+            section [class~="rounded-3xl"][class~="border"] {
+                transition: translate 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            }
+            section [class~="rounded-2xl"][class~="shadow-md"]:hover,
+            section [class~="rounded-2xl"][class~="shadow-lg"]:hover,
+            section [class~="rounded-2xl"][class~="border"]:hover,
+            section [class~="rounded-2xl"][class~="bg-gradient-to-r"]:hover,
+            section [class~="rounded-3xl"][class~="shadow-lg"]:hover,
+            section [class~="rounded-3xl"][class~="border"]:hover {
+                translate: 0 -6px;
+                box-shadow: 0 18px 32px -12px rgba(62, 39, 35, 0.3);
+                border-color: #c4b5fd;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            section [class~="rounded-2xl"]:hover,
+            section [class~="rounded-3xl"]:hover { translate: none !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .btn-anim, .btn-anim::after { transition: none !important; }
+            .btn-anim:hover, .btn-anim:active { transform: none !important; }
+            .pengelola-card, .pengelola-foto img { transition: none !important; }
+            .pengelola-card:hover { translate: none !important; }
+            .pengelola-card:hover .pengelola-foto img { transform: none !important; }
+        }
     </style>
+    <?= landingAnimAssets($animasi) ?>
 </head>
 <body class="bg-gray-50 text-gray-900">
 
 <!-- Navbar -->
 <nav class="sticky top-0 z-50 bg-purple-50/80 backdrop-blur-md shadow-sm border border-purple-200/50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-16">
             <div class="flex items-center gap-2">
                 <a href="index.php" class="flex items-center gap-2">
@@ -78,21 +153,25 @@ $base = '/';
                 </a>
             </div>
             <div class="hidden md:flex items-center space-x-1 text-sm font-medium">
-                <a href="#profil" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-brown-100 transition">Profil</a>
+                <a href="index.php" class="px-3 py-2 rounded-lg bg-purple-100 text-purple-800 shadow-sm transition">Beranda</a>
+                <a href="landing/profil.php" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-brown-100 transition">Profil</a>
                 <a href="landing/pengelola.php" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-brown-100 transition">Pengelola</a>
-                <a href="#fasilitas" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-brown-100 transition">Fasilitas</a>
+                <a href="landing/fasilitas.php" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-brown-100 transition">Fasilitas</a>
                 <div class="relative group">
-                    <a href="#penggunaan" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-purple-100 transition">Penggunaan</a>
+                    <a href="landing/penggunaan.php" class="flex items-center gap-1 px-3 py-2 rounded-lg text-brown-700 hover:bg-purple-100 transition">
+                        Penggunaan
+                        <i class="bi bi-chevron-down text-[10px] transition-transform duration-200 group-hover:rotate-180"></i>
+                    </a>
                     <div class="absolute left-0 top-full hidden group-hover:block pt-2" style="min-width:200px">
-                        <div class="bg-white/80 backdrop-blur-md border border-purple-200/50 rounded-lg shadow-lg py-1">
+                        <div class="bg-white/90 backdrop-blur-md border border-purple-200/50 rounded-lg shadow-lg py-1">
                             <a href="landing/biaya.php" class="block px-4 py-2 text-sm text-brown-700 hover:bg-purple-100">Biaya Penggunaan</a>
                             <a href="landing/izin.php" class="block px-4 py-2 text-sm text-brown-700 hover:bg-purple-100">Izin Penggunaan</a>
                             <a href="landing/data_ajuan.php" class="block px-4 py-2 text-sm text-brown-700 hover:bg-purple-100">Data Ajuan</a>
                         </div>
                     </div>
                 </div>
-                <a href="#peta" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-brown-100 transition">Peta Lokasi</a>
-                <a href="auth/login.php" target="_blank" class="px-4 py-2 bg-purple-700 text-white rounded-lg hover:bg-purple-600 transition shadow-md ml-2">Login</a>
+                <a href="landing/peta.php" class="px-3 py-2 rounded-lg text-brown-700 hover:bg-brown-100 transition">Peta Lokasi</a>
+                <a href="auth/login.php" target="_blank" class="btn-anim px-4 py-2 bg-purple-700 text-white rounded-lg hover:bg-purple-600 transition shadow-md ml-2">Login</a>
             </div>
             <button class="md:hidden p-2" onclick="document.getElementById('mobileMenu').classList.toggle('hidden')">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -100,13 +179,24 @@ $base = '/';
         </div>
     </div>
     <div id="mobileMenu" class="hidden md:hidden border-t border-purple-200 bg-purple-50/80 pb-4">
-        <a href="#profil" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Profil</a>
+        <a href="index.php" class="block px-4 py-2 bg-purple-100 text-purple-800 font-medium">Beranda</a>
+        <a href="landing/profil.php" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Profil</a>
         <a href="landing/pengelola.php" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Pengelola</a>
-        <a href="#fasilitas" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Fasilitas</a>
-        <a href="#penggunaan" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Penggunaan</a>
-        <a href="landing/data_ajuan.php" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Data Ajuan</a>
-        <a href="#peta" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Peta Lokasi</a>
-        <a href="auth/login.php" target="_blank" class="block mx-4 mt-2 py-2 bg-purple-700 text-white text-center rounded-lg">Login</a>
+        <a href="landing/fasilitas.php" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Fasilitas</a>
+        <details class="menu-group">
+            <summary class="flex items-center justify-between px-4 py-2 text-brown-700 hover:bg-purple-100">
+                <span>Penggunaan</span>
+                <i class="bi bi-chevron-down menu-chevron text-xs"></i>
+            </summary>
+            <div class="bg-white/60 border-y border-purple-100">
+                <a href="landing/penggunaan.php" class="block px-8 py-2 text-sm text-brown-700 hover:bg-purple-100">Ringkasan Penggunaan</a>
+                <a href="landing/biaya.php" class="block px-8 py-2 text-sm text-brown-700 hover:bg-purple-100">Biaya Penggunaan</a>
+                <a href="landing/izin.php" class="block px-8 py-2 text-sm text-brown-700 hover:bg-purple-100">Izin Penggunaan</a>
+                <a href="landing/data_ajuan.php" class="block px-8 py-2 text-sm text-brown-700 hover:bg-purple-100">Data Ajuan</a>
+            </div>
+        </details>
+        <a href="landing/peta.php" class="block px-4 py-2 text-brown-700 hover:bg-purple-100">Peta Lokasi</a>
+        <a href="auth/login.php" target="_blank" class="btn-anim block mx-4 mt-2 py-2 bg-purple-700 text-white text-center rounded-lg">Login</a>
     </div>
 </nav>
 
@@ -118,37 +208,41 @@ $base = '/';
         <div class="absolute inset-0 bg-gradient-to-r from-brown-900/80 to-brown-800/70"></div>
     </div>
     <?php endif; ?>
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-screen flex flex-col justify-center text-center">
-        <h1 class="text-4xl md:text-5xl font-bold mb-6 leading-tight drop-shadow-lg">
+    <?php if (!empty($logoPramukaHero)): ?>
+    <div class="pointer-events-none absolute left-1/2 top-1/2 h-[240%] w-[160%] opacity-[0.1]"
+         style="background-image:url('<?= e($logoPramukaHero) ?>'); background-repeat:repeat; background-size:120px 120px; background-position:center; transform:translate(-50%, -50%) rotate(-8deg);"></div>
+    <?php endif; ?>
+    <div class="relative w-full px-4 sm:px-6 lg:px-8 min-h-screen flex flex-col justify-center text-center">
+        <h1 class="text-4xl md:text-5xl font-bold mb-6 leading-tight drop-shadow-lg"<?= landingAnimAttr($animasi, 0) ?>>
             <?= e($profil['nama_buper'] ?? 'Bumi Perkemahan Kwartir Cabang Jepara') ?>
         </h1>
-        <p class="text-lg text-white max-w-3xl mx-auto mb-8 leading-relaxed drop-shadow">
+        <p class="text-lg text-white max-w-3xl mx-auto mb-8 leading-relaxed drop-shadow"<?= landingAnimAttr($animasi, 1) ?>>
             <?= strip_tags($profil['deskripsi'] ?? 'Tempat perkemahan terbaik di Jepara untuk kegiatan Pramuka dan rekreasi alam.') ?>
         </p>
-        <div class="flex flex-wrap justify-center gap-4">
-            <a href="#fasilitas" class="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg shadow-lg transition-colors">Lihat Fasilitas</a>
-            <a href="landing/izin.php" class="px-8 py-3 bg-purple-700 hover:bg-purple-600 text-white font-semibold rounded-lg shadow-lg transition-colors">Ajukan Izin</a>
+        <div class="flex flex-wrap justify-center gap-4"<?= landingAnimAttr($animasi, 2) ?>>
+            <a href="landing/fasilitas.php" class="btn-anim px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg shadow-lg transition-colors">Lihat Fasilitas</a>
+            <a href="landing/izin.php" class="btn-anim px-8 py-3 bg-purple-700 hover:bg-purple-600 text-white font-semibold rounded-lg shadow-lg transition-colors">Ajukan Izin</a>
         </div>
     </div>
 </section>
 
 <!-- Profil Section -->
 <section id="profil" class="py-16 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12"<?= landingAnimAttr($animasi, 0) ?>>
             <h2 class="text-3xl font-bold text-brown-800 mb-2">Tentang Kami</h2>
             <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
         </div>
         <div class="space-y-6">
-            <div class="bg-gray-100 rounded-2xl p-8">
+            <div class="bg-gray-100 rounded-2xl p-8"<?= landingAnimAttr($animasi, 1) ?>>
                 <h3 class="text-xl font-bold text-brown-700 mb-4">Sejarah</h3>
                 <div class="text-gray-600 leading-relaxed text-justify [&_p]:text-justify prose max-w-none"><?= safeHtml($profil['sejarah'] ?? '') ?></div>
             </div>
-            <div class="bg-gray-100 rounded-2xl p-8">
+            <div class="bg-gray-100 rounded-2xl p-8"<?= landingAnimAttr($animasi, 2) ?>>
                 <h3 class="text-xl font-bold text-emerald-700 mb-3">Visi</h3>
                 <div class="text-gray-600 leading-relaxed text-justify [&_p]:text-justify prose max-w-none"><?= safeHtml($profil['visi'] ?? '') ?></div>
             </div>
-            <div class="bg-gray-100 rounded-2xl p-8">
+            <div class="bg-gray-100 rounded-2xl p-8"<?= landingAnimAttr($animasi, 3) ?>>
                 <h3 class="text-xl font-bold text-purple-700 mb-3">Misi</h3>
                 <div class="text-gray-600 leading-relaxed text-justify [&_p]:text-justify prose max-w-none"><?= safeHtml($profil['misi'] ?? '') ?></div>
             </div>
@@ -158,39 +252,44 @@ $base = '/';
 
 <!-- Pengelola Section -->
 <section id="pengelola" class="py-16 bg-gray-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12"<?= landingAnimAttr($animasi, 0) ?>>
             <h2 class="text-3xl font-bold text-brown-800 mb-2">Susunan Pengelola</h2>
             <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
         </div>
         <div class="grid md:grid-cols-3 gap-8">
-            <?php foreach ($pengelola_list as $p): ?>
-            <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-6 text-center hover:shadow-lg transition-shadow">
-                <div class="w-20 h-20 rounded-full mx-auto mb-4 bg-brown-700 flex items-center justify-center text-white text-xl font-bold overflow-hidden">
+            <?php $i = 1; foreach ($pengelola_list as $p): ?>
+            <div class="pengelola-card bg-white rounded-2xl shadow-md border border-gray-200 p-5 min-h-[400px] flex flex-col text-center"<?= landingAnimAttr($animasi, $i++) ?>>
+                <div class="pengelola-foto w-full aspect-square rounded-xl bg-brown-700 flex items-center justify-center text-white overflow-hidden shadow-sm">
                     <?php if (!empty($p['foto'])): ?>
-                        <img src="<?= e($p['foto']) ?>" alt="Foto" class="w-full h-full object-cover">
+                        <img src="<?= e($p['foto']) ?>" alt="<?= e($p['nama']) ?>" class="w-full h-full object-cover">
                     <?php else: ?>
-                        <i class="bi bi-person-fill text-3xl"></i>
+                        <i class="bi bi-person-fill text-7xl"></i>
                     <?php endif; ?>
                 </div>
-                <h3 class="text-lg font-bold text-brown-800"><?= e($p['nama']) ?></h3>
-                <p class="text-emerald-600 font-medium text-sm"><?= e($p['jabatan']) ?></p>
+                <div class="pt-5 pb-1 flex-1 flex flex-col items-center justify-center">
+                    <h3 class="text-lg font-bold text-brown-800"><?= e($p['nama']) ?></h3>
+                    <p class="text-emerald-600 font-medium text-sm"><?= e($p['jabatan']) ?></p>
+                </div>
             </div>
             <?php endforeach; ?>
+        </div>
+        <div class="text-center mt-10"<?= landingAnimAttr($animasi, 4) ?>>
+            <a href="landing/pengelola.php" class="btn-anim inline-block px-7 py-3 bg-brown-700 hover:bg-brown-600 text-white font-semibold rounded-lg shadow-lg transition-colors">Lihat Semua Pengelola</a>
         </div>
     </div>
 </section>
 
 <!-- Fasilitas Section -->
 <section id="fasilitas" class="py-16 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12"<?= landingAnimAttr($animasi, 0) ?>>
             <h2 class="text-3xl font-bold text-brown-800 mb-2">Fasilitas Kami</h2>
             <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
         </div>
         <div class="grid md:grid-cols-3 gap-6">
-            <?php foreach ($fasilitas_list as $f): ?>
-            <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
+            <?php $i = 1; foreach ($fasilitas_list as $f): ?>
+            <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow"<?= landingAnimAttr($animasi, $i++) ?>>
                 <?php if (!empty($f['gambar'])): ?>
                 <div class="h-48 overflow-hidden bg-emerald-50">
                     <img src="<?= e($f['gambar']) ?>" alt="Gambar" class="w-full h-full object-cover">
@@ -204,19 +303,22 @@ $base = '/';
             </div>
             <?php endforeach; ?>
         </div>
+        <div class="text-center mt-10"<?= landingAnimAttr($animasi, 4) ?>>
+            <a href="landing/fasilitas.php" class="btn-anim inline-block px-7 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg shadow-lg transition-colors">Lihat Semua Fasilitas</a>
+        </div>
     </div>
 </section>
 
 <!-- Biaya Ringkas -->
 <section class="bg-brown-800 text-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12"<?= landingAnimAttr($animasi, 0) ?>>
             <h2 class="text-3xl font-bold mb-2">Biaya Penggunaan</h2>
             <div class="w-20 h-1 bg-white/50 mx-auto rounded"></div>
         </div>
         <div class="grid md:grid-cols-4 gap-6">
-            <?php foreach ($biaya_list as $b): ?>
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition">
+            <?php $i = 1; foreach ($biaya_list as $b): ?>
+            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition"<?= landingAnimAttr($animasi, $i++) ?>>
                 <h3 class="text-lg font-bold mb-2"><?= e($b['nama_biaya']) ?></h3>
                 <p class="text-2xl font-bold text-emerald-300 mb-1"><?= formatRupiah($b['harga_dasar'] ?? $b['harga']) ?></p>
                 <p class="text-sm text-white/80 mb-1"><?= e($b['satuan']) ?></p>
@@ -224,21 +326,21 @@ $base = '/';
             </div>
             <?php endforeach; ?>
         </div>
-        <div class="text-center mt-8">
-            <a href="landing/biaya.php" class="px-6 py-3 bg-white text-brown-800 font-semibold rounded-lg hover:bg-gray-100 transition shadow-lg">Lihat Semua Biaya</a>
+        <div class="text-center mt-8"<?= landingAnimAttr($animasi, 5) ?>>
+            <a href="landing/biaya.php" class="btn-anim px-6 py-3 bg-white text-brown-800 font-semibold rounded-lg hover:bg-gray-100 transition shadow-lg">Lihat Semua Biaya</a>
         </div>
     </div>
 </section>
 
 <!-- Peta Lokasi -->
 <section id="peta" class="py-16 bg-gray-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12"<?= landingAnimAttr($animasi, 0) ?>>
             <h2 class="text-3xl font-bold text-brown-800 mb-2">Peta Lokasi</h2>
             <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
             <p class="text-gray-600 mt-4"><?= e($profil['alamat'] ?? '') ?></p>
         </div>
-        <div class="rounded-2xl overflow-hidden shadow-lg border border-gray-200 h-96">
+        <div class="rounded-2xl overflow-hidden shadow-lg border border-gray-200 h-96"<?= landingAnimAttr($animasi, 1) ?>>
             <?php
             $lat = $profil['latitude'] ?? '-6.5453';
             $lng = $profil['longitude'] ?? '110.9543';
@@ -256,41 +358,45 @@ $base = '/';
 </section>
 
 <!-- Footer -->
-<footer class="bg-brown-800 text-white py-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+<footer class="relative overflow-hidden bg-gradient-to-br from-purple-950 via-purple-900 to-purple-800 text-white py-12 border-t border-purple-700/40">
+    <?php if (!empty($logoWosmLanding)): ?>
+    <div class="pointer-events-none absolute inset-0 opacity-[0.1]"
+         style="background-image:url('<?= e($logoWosmLanding) ?>'); background-repeat:repeat; background-size:64px 64px; background-position:0 0;"></div>
+    <?php endif; ?>
+    <div class="relative w-full px-4 sm:px-6 lg:px-8">
         <div class="grid md:grid-cols-3 gap-8">
             <div>
                 <h3 class="text-xl font-bold mb-4"><?= e($profil['nama_buper'] ?? 'Buper Jepara') ?></h3>
-                <p class="text-brown-200 text-sm leading-relaxed">
+                <p class="text-purple-200 text-sm leading-relaxed">
                     <?= e($tentangSingkat) ?>
                 </p>
             </div>
             <div>
                 <h4 class="font-bold mb-4">Menu Cepat</h4>
-                <ul class="space-y-2 text-sm text-brown-200">
-                    <li><a href="#profil" class="hover:text-white transition">Profil</a></li>
+                <ul class="space-y-2 text-sm text-purple-200">
+                    <li><a href="landing/profil.php" class="hover:text-white transition">Profil</a></li>
                     <li><a href="landing/pengelola.php" class="hover:text-white transition">Pengelola</a></li>
-                    <li><a href="#fasilitas" class="hover:text-white transition">Fasilitas</a></li>
+                    <li><a href="landing/fasilitas.php" class="hover:text-white transition">Fasilitas</a></li>
                     <li><a href="landing/biaya.php" class="hover:text-white transition">Biaya Penggunaan</a></li>
                 </ul>
             </div>
             <div>
                 <h4 class="font-bold mb-4">Kontak</h4>
-                <ul class="space-y-2 text-sm text-brown-200">
+                <ul class="space-y-2 text-sm text-purple-200">
                     <li><i class="bi bi-telephone mr-2"></i><?= e($profil['telepon'] ?? '') ?></li>
                     <li><i class="bi bi-envelope mr-2"></i><?= e($profil['email'] ?? '') ?></li>
                     <li><i class="bi bi-geo-alt mr-2"></i><?= e($profil['alamat'] ?? '') ?></li>
                 </ul>
             </div>
         </div>
-        <div class="border-t border-brown-600 mt-8 pt-8 text-center text-sm text-brown-300">
+        <div class="border-t border-purple-700 mt-8 pt-8 text-center text-sm text-purple-300">
             &copy; <?= date('Y') ?> <?= e($profil['nama_buper'] ?? 'Buper Jepara') ?>. All rights reserved.
         </div>
     </div>
 </footer>
 
 <!-- Back to Top -->
-<button onclick="window.scrollTo({top:0,behavior:'smooth'})" id="backToTop" class="fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-purple-700 text-white shadow-lg hover:bg-purple-600 transition-opacity opacity-0 invisible flex items-center justify-center" style="transition: opacity 0.3s, visibility 0.3s">
+<button onclick="window.scrollTo({top:0,behavior:'smooth'})" id="backToTop" class="btn-anim fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-purple-700 text-white shadow-lg hover:bg-purple-600 transition-opacity opacity-0 invisible flex items-center justify-center" style="transition: opacity 0.3s, visibility 0.3s, transform 0.25s, box-shadow 0.25s">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
 </button>
 <script>

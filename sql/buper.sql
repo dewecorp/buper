@@ -177,4 +177,9 @@ INSERT INTO `pengaturan` (`nama_pengaturan`, `nilai`, `keterangan`) VALUES
 ('alamat_buper', 'Jl. Raya Donorojo, Kec. Donorojo, Kabupaten Jepara, Jawa Tengah 59455', 'Alamat lengkap buper'),
 ('tentangSingkat', 'Bumi Perkemahan Kwartir Cabang Jepara menyediakan fasilitas perkemahan terbaik untuk kegiatan Pramuka dan rekreasi alam.', 'Deskripsi singkat untuk footer'),
 ('logo', '', 'Logo website (upload gambar)'),
-('ketua_kwarcab', '', 'Nama Ketua Kwartir Cabang Jepara (untuk cetak bukti izin)');
+('ketua_kwarcab', '', 'Nama Ketua Kwartir Cabang Jepara (untuk cetak bukti izin)'),
+('animasi_aktif', '1', 'Aktifkan animasi section di landing page (1=aktif, 0=nonaktif)'),
+('animasi_tipe', 'fade-up', 'Tipe animasi landing: fade-up, fade-in, slide-left, slide-right, zoom-in'),
+('animasi_durasi', '700', 'Durasi animasi dalam milidetik (200-3000)'),
+('animasi_delay', '100', 'Jeda antar elemen dalam milidetik (0-1000)'),
+('animasi_sekali', '1', 'Animasi hanya diputar sekali (1=ya, 0=setiap masuk layar)');

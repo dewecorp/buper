@@ -31,15 +31,16 @@ $namaWebPeta = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
 <body class="bg-gray-50">
 <?php include __DIR__ . '/navbar.php'; ?>
 
-<section class="py-16">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-            <h1 class="text-3xl font-bold text-brown-800 mb-2">Peta Lokasi</h1>
-            <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
-            <p class="text-gray-600 mt-4"><?= e($profil['alamat'] ?? '') ?></p>
-        </div>
+<?php
+$pageTitle = 'Peta Lokasi';
+$pageSubtitle = $profil['alamat'] ?? 'Lokasi Bumi Perkemahan Kwartir Cabang Jepara.';
+$pageIcon = 'bi-geo-alt-fill';
+include __DIR__ . '/page_header.php';
+?>
 
-        <div class="rounded-2xl overflow-hidden shadow-lg border border-gray-200 h-[500px]">
+<section class="py-16">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
+        <div class="w-full rounded-2xl overflow-hidden shadow-lg border border-gray-200 h-[500px] md:h-[600px]">
             <iframe
                 width="100%"
                 height="100%"
@@ -76,8 +77,6 @@ $namaWebPeta = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
     </div>
 </section>
 
-<footer class="bg-brown-800 text-white py-8 text-center text-sm">
-    &copy; <?= date('Y') ?> <?= e($profil['nama_buper'] ?? 'Buper Jepara') ?>. All rights reserved.
-</footer>
+<?php include __DIR__ . '/footer.php'; ?>
 </body>
 </html>

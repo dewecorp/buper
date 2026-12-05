@@ -18,6 +18,29 @@ foreach ($settings as $s) {
     if ($s['nama_pengaturan'] === 'logo_pramuka') $logoPramukaVal = $s['nilai'];
     if ($s['nama_pengaturan'] === 'logo_wosm') $logoWosmVal = $s['nilai'];
 }
+
+// Nilai animasi landing (default bila belum ada di database)
+$anim = [
+    'animasi_aktif'  => '1',
+    'animasi_tipe'   => 'fade-up',
+    'animasi_durasi' => '700',
+    'animasi_delay'  => '100',
+    'animasi_sekali' => '1',
+];
+foreach ($settings as $s) {
+    if (array_key_exists($s['nama_pengaturan'], $anim)) {
+        $anim[$s['nama_pengaturan']] = $s['nilai'];
+    }
+}
+$animKeys = array_keys($anim);
+$tipeAnimasi = [
+    'fade-up'     => 'Fade Up (naik + memudar)',
+    'fade-in'     => 'Fade In (memudar saja)',
+    'slide-left'  => 'Slide Left (dari kiri)',
+    'slide-right' => 'Slide Right (dari kanan)',
+    'zoom-in'     => 'Zoom In (membesar)',
+];
+if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-up';
 ?>
 
 <main class="flex-1 p-6 bg-gray-100">
@@ -90,9 +113,48 @@ foreach ($settings as $s) {
                 </div>
             </div>
 
+            <!-- Animasi Landing -->
+            <div class="mb-6 pb-6 border-b border-gray-200">
+                <h3 class="text-sm font-semibold text-gray-800">Animasi Landing</h3>
+                <p class="text-xs text-gray-500 mb-4">Atur efek animasi pada setiap section di halaman utama website.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Status Animasi</label>
+                        <select name="settings[animasi_aktif]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <option value="1" <?= $anim['animasi_aktif'] === '1' ? 'selected' : '' ?>>Aktif</option>
+                            <option value="0" <?= $anim['animasi_aktif'] === '0' ? 'selected' : '' ?>>Nonaktif</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Animasi</label>
+                        <select name="settings[animasi_tipe]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <?php foreach ($tipeAnimasi as $val => $label): ?>
+                            <option value="<?= e($val) ?>" <?= $anim['animasi_tipe'] === $val ? 'selected' : '' ?>><?= e($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Durasi (ms)</label>
+                        <input type="number" min="200" max="3000" step="50" name="settings[animasi_durasi]" value="<?= e($anim['animasi_durasi']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Jeda Antar Elemen (ms)</label>
+                        <input type="number" min="0" max="1000" step="50" name="settings[animasi_delay]" value="<?= e($anim['animasi_delay']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Putar Ulang Saat Scroll</label>
+                        <select name="settings[animasi_sekali]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <option value="1" <?= $anim['animasi_sekali'] === '1' ? 'selected' : '' ?>>Tidak (animasi sekali)</option>
+                            <option value="0" <?= $anim['animasi_sekali'] === '0' ? 'selected' : '' ?>>Ya (setiap masuk layar)</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">Animasi otomatis dinonaktifkan untuk pengunjung yang mengaktifkan pengaturan "kurangi gerakan" di perangkatnya.</p>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <?php foreach ($settings as $s): ?>
-                    <?php if (in_array($s['nama_pengaturan'], ['logo','logo_pramuka','logo_wosm','versi'])) continue; ?>
+                    <?php if (in_array($s['nama_pengaturan'], array_merge(['logo','logo_pramuka','logo_wosm','versi'], $animKeys))) continue; ?>
                     <div class="<?= $s['nama_pengaturan'] === 'lokasi_map' ? 'md:col-span-2' : '' ?>">
                         <label class="block text-sm font-medium text-gray-700 mb-1"><?= e($s['keterangan'] ?? $s['nama_pengaturan']) ?></label>
                         <?php if ($s['nama_pengaturan'] === 'lokasi_map'): ?>

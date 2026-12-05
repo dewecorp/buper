@@ -155,6 +155,115 @@ function getPengaturan($conn, $key) {
 }
 
 /**
+ * Konfigurasi animasi section landing (nilai default jika belum diatur).
+ */
+function getLandingAnimasi($conn) {
+    $aktif  = getPengaturan($conn, 'animasi_aktif');
+    $tipe   = getPengaturan($conn, 'animasi_tipe');
+    $durasi = (int) getPengaturan($conn, 'animasi_durasi');
+    $delay  = (int) getPengaturan($conn, 'animasi_delay');
+    $sekali = getPengaturan($conn, 'animasi_sekali');
+
+    $daftarTipe = ['fade-up', 'fade-in', 'slide-left', 'slide-right', 'zoom-in'];
+
+    if ($aktif === '') $aktif = '1';
+    if (!in_array($tipe, $daftarTipe, true)) $tipe = 'fade-up';
+    if ($durasi < 200 || $durasi > 3000) $durasi = 700;
+    if ($delay < 0 || $delay > 1000) $delay = 100;
+    if ($sekali === '') $sekali = '1';
+
+    return [
+        'aktif'     => $aktif === '1',
+        'tipe'      => $tipe,
+        'durasi'    => $durasi,
+        'delay'     => $delay,
+        'sekali'    => $sekali === '1',
+        'tipe_list' => $daftarTipe,
+    ];
+}
+
+/**
+ * Atribut HTML untuk elemen yang dianimasikan.
+ * $index dipakai untuk stagger delay antar elemen.
+ */
+function landingAnimAttr(array $cfg, int $index = 0): string {
+    if (empty($cfg['aktif'])) return '';
+    $delay = max(0, (int) $cfg['delay'] * $index);
+    return ' data-animate="' . e($cfg['tipe']) . '" style="--anim-delay:' . $delay . 'ms"';
+}
+
+/**
+ * CSS + JS animasi landing (IntersectionObserver).
+ */
+function landingAnimAssets(array $cfg): string {
+    if (empty($cfg['aktif'])) return '';
+
+    $durasi = (int) $cfg['durasi'];
+    $sekali = !empty($cfg['sekali']) ? 'true' : 'false';
+
+    $css = <<<CSS
+<style>
+html.anim-enabled [data-animate] {
+    opacity: 0;
+    transition-property: opacity, transform;
+    transition-duration: {$durasi}ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--anim-delay, 0ms);
+    will-change: opacity, transform;
+}
+html.anim-enabled [data-animate="fade-up"] { transform: translate3d(0, 32px, 0); }
+html.anim-enabled [data-animate="fade-in"] { transform: none; }
+html.anim-enabled [data-animate="slide-left"] { transform: translate3d(-48px, 0, 0); }
+html.anim-enabled [data-animate="slide-right"] { transform: translate3d(48px, 0, 0); }
+html.anim-enabled [data-animate="zoom-in"] { transform: scale(0.92); }
+html.anim-enabled [data-animate].in-view { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+    html.anim-enabled [data-animate] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+</style>
+<noscript><style>html.anim-enabled [data-animate] { opacity: 1 !important; transform: none !important; transition: none !important; }</style></noscript>
+CSS;
+
+    $js = <<<JS
+<script>
+(function () {
+    function init() {
+        var els = document.querySelectorAll('[data-animate]');
+        if (!els.length) return;
+        if (!('IntersectionObserver' in window)) {
+            Array.prototype.forEach.call(els, function (el) { el.classList.add('in-view'); });
+            return;
+        }
+        var once = {$sekali};
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in-view');
+                    if (once) observer.unobserve(entry.target);
+                } else if (!once) {
+                    entry.target.classList.remove('in-view');
+                }
+            });
+        }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+        Array.prototype.forEach.call(els, function (el) { observer.observe(el); });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
+JS;
+
+    return $css . "\n" . $js;
+}
+
+/**
  * Generate CSRF token untuk session
  */
 function generateCSRFToken(): string

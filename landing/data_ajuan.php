@@ -58,14 +58,15 @@ while ($row = mysqli_fetch_assoc($q)) $izin_list[] = $row;
 <body class="bg-gray-50">
 <?php include __DIR__ . '/navbar.php'; ?>
 
-<section class="py-16">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-10">
-            <h1 class="text-3xl font-bold text-brown-800 mb-2">Data Ajuan Penggunaan</h1>
-            <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
-            <p class="text-gray-600 mt-4">Cari status pengajuan izin penggunaan Buper Anda.</p>
-        </div>
+<?php
+$pageTitle = 'Data Ajuan Penggunaan';
+$pageSubtitle = 'Cari status pengajuan izin penggunaan Buper Anda.';
+$pageIcon = 'bi-file-earmark-search';
+include __DIR__ . '/page_header.php';
+?>
 
+<section class="py-16">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
         <!-- Search Form -->
         <div class="max-w-xl mx-auto mb-10">
             <form method="GET" class="flex gap-2">
@@ -267,9 +268,7 @@ function closePreviewModal() {
 }
 </script>
 
-<footer class="bg-brown-800 text-white py-8 text-center text-sm">
-    &copy; <?= date('Y') ?> <?= e($profil['nama_buper'] ?? 'Buper Jepara') ?>. All rights reserved.
-</footer>
+<?php include __DIR__ . '/footer.php'; ?>
 
 <script>
 function openEditAjuan(data) {

@@ -36,13 +36,15 @@ $namaWebsiteIzin = getPengaturan($conn, 'nama_website') ?: 'Buper';
 <body class="bg-gray-50">
 <?php include __DIR__ . '/navbar.php'; ?>
 
-<section class="py-16">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-8">
-            <h1 class="text-3xl font-bold text-brown-800 mb-2">Ajukan Izin Penggunaan</h1>
-            <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
-        </div>
+<?php
+$pageTitle = 'Ajukan Izin Penggunaan';
+$pageSubtitle = 'Lengkapi formulir permohonan penggunaan Buper Kwarcab Jepara.';
+$pageIcon = 'bi-file-earmark-plus';
+include __DIR__ . '/page_header.php';
+?>
 
+<section class="py-16">
+    <div class="w-full px-4 sm:px-6 lg:px-8">
         <!-- Info Section -->
         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 mb-8">
             <div class="flex items-start gap-3">
@@ -140,9 +142,7 @@ $namaWebsiteIzin = getPengaturan($conn, 'nama_website') ?: 'Buper';
     </div>
 </section>
 
-<footer class="bg-brown-800 text-white py-8 text-center text-sm">
-    &copy; <?= date('Y') ?> <?= e($profil['nama_buper'] ?? 'Buper Jepara') ?>. All rights reserved.
-</footer>
+<?php include __DIR__ . '/footer.php'; ?>
 
 <script>
 document.getElementById('izinForm').addEventListener('submit', function(e) {

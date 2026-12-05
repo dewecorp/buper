@@ -36,11 +36,11 @@ if ($action === 'edit') {
 
     $success = 0;
     foreach ($settings as $key => $value) {
-        $nama = mysqli_real_escape_string($conn, trim($key));
-        $nilai = mysqli_real_escape_string($conn, trim($value));
-        $stmt = mysqli_prepare($conn, "UPDATE pengaturan SET nilai=? WHERE nama_pengaturan=?");
+        $nama = trim((string) $key);
+        $nilai = is_array($value) ? '' : trim((string) $value);
+        $stmt = mysqli_prepare($conn, "INSERT INTO pengaturan (nama_pengaturan, nilai) VALUES (?, ?) ON DUPLICATE KEY UPDATE nilai=VALUES(nilai)");
         if ($stmt) {
-            mysqli_stmt_bind_param($stmt, 'ss', $nilai, $nama);
+            mysqli_stmt_bind_param($stmt, 'ss', $nama, $nilai);
             if (mysqli_stmt_execute($stmt) && mysqli_affected_rows($conn) > 0) {
                 $success++;
             }
