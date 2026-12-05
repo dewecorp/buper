@@ -20,15 +20,6 @@ if (!$secret) {
     exit;
 }
 
-// Rate limit: hanya 1 kali per jam per user
-$lastUpdate = $_SESSION['last_update_sistem'] ?? 0;
-if (time() - $lastUpdate < 3600) {
-    $sisa = 3600 - (time() - $lastUpdate);
-    $menit = ceil($sisa / 60);
-    echo json_encode(['success' => false, 'message' => "Tunggu {$menit} menit lagi sebelum update berikutnya."]);
-    exit;
-}
-
 $repoZip = 'https://github.com/dewecorp/buper/archive/refs/heads/main.zip';
 $tmpDir = __DIR__ . '/tmp_update';
 $zipFile = $tmpDir . '/repo.zip';
@@ -263,7 +254,6 @@ clearstatcache(true);
 
 $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 catatAktivitas($conn, "Memperbarui sistem dari server pusat (IP: {$ip}, manifest: {$manifest['created_at']}, backup: " . basename($backupDir) . ")", 'update');
-$_SESSION['last_update_sistem'] = time();
 
 echo json_encode([
     'success' => true,
