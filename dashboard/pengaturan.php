@@ -63,56 +63,58 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
             <h3 class="text-sm font-semibold text-gray-800 mb-1">Logo Website</h3>
             <p class="text-xs text-gray-500 mb-4">Upload logo utama website, logo gerakan pramuka, dan logo WOSM.</p>
 
-            <!-- Upload Logo Website -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Logo Website</label>
-                <div class="flex items-center gap-6">
-                    <div id="logoPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
-                        <?php if (!empty($logoVal) && file_exists(__DIR__ . '/../' . $logoVal)): ?>
-                            <img src="../<?= e($logoVal) ?>" alt="Logo" class="w-full h-full object-contain">
-                        <?php else: ?>
-                            <span class="text-xs text-gray-400">No Logo</span>
-                        <?php endif; ?>
-                    </div>
-                    <div>
-                        <input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp" id="logoInput" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                        <p class="text-xs text-gray-400 mt-1">Format: PNG, JPG, GIF, WEBP. Maks 2MB.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Upload Logo Pramuka -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Logo Pramuka (Gerakan Pramuka)</label>
-                <div class="flex items-center gap-6">
-                    <div id="logoPramukaPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
-                        <?php if (!empty($logoPramukaVal) && file_exists(__DIR__ . '/../' . $logoPramukaVal)): ?>
-                            <img src="../<?= e($logoPramukaVal) ?>" alt="Logo Pramuka" class="w-full h-full object-contain">
-                        <?php else: ?>
-                            <span class="text-xs text-gray-400">No Logo</span>
-                        <?php endif; ?>
-                    </div>
-                    <div>
-                        <input type="file" name="logo_pramuka_file" accept="image/png,image/jpeg,image/gif,image/webp" id="logoPramukaInput" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                        <p class="text-xs text-gray-400 mt-1">Format: PNG, JPG, GIF, WEBP. Maks 2MB.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Upload Logo Website -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Logo Website</label>
+                    <div class="flex items-center gap-6">
+                        <div id="logoPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
+                            <?php if (!empty($logoVal) && file_exists(__DIR__ . '/../' . $logoVal)): ?>
+                                <img src="../<?= e($logoVal) ?>" alt="Logo" class="w-full h-full object-contain">
+                            <?php else: ?>
+                                <span class="text-xs text-gray-400">No Logo</span>
+                            <?php endif; ?>
+                        </div>
+                        <div>
+                            <input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp" id="logoInput" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <p class="text-xs text-gray-400 mt-1">Format: PNG, JPG, GIF, WEBP. Maks 2MB.</p>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Upload Logo WOSM -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Logo WOSM</label>
-                <div class="flex items-center gap-6">
-                    <div id="logoWosmPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
-                        <?php if (!empty($logoWosmVal) && file_exists(__DIR__ . '/../' . $logoWosmVal)): ?>
-                            <img src="../<?= e($logoWosmVal) ?>" alt="Logo WOSM" class="w-full h-full object-contain">
-                        <?php else: ?>
-                            <span class="text-xs text-gray-400">No Logo</span>
-                        <?php endif; ?>
+                <!-- Upload Logo Pramuka -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Logo Pramuka (Gerakan Pramuka)</label>
+                    <div class="flex items-center gap-6">
+                        <div id="logoPramukaPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
+                            <?php if (!empty($logoPramukaVal) && file_exists(__DIR__ . '/../' . $logoPramukaVal)): ?>
+                                <img src="../<?= e($logoPramukaVal) ?>" alt="Logo Pramuka" class="w-full h-full object-contain">
+                            <?php else: ?>
+                                <span class="text-xs text-gray-400">No Logo</span>
+                            <?php endif; ?>
+                        </div>
+                        <div>
+                            <input type="file" name="logo_pramuka_file" accept="image/png,image/jpeg,image/gif,image/webp" id="logoPramukaInput" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <p class="text-xs text-gray-400 mt-1">Format: PNG, JPG, GIF, WEBP. Maks 2MB.</p>
+                        </div>
                     </div>
-                    <div>
-                        <input type="file" name="logo_wosm_file" accept="image/png,image/jpeg,image/gif,image/webp" id="logoWosmInput" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                        <p class="text-xs text-gray-400 mt-1">Format: PNG, JPG, GIF, WEBP. Maks 2MB.</p>
+                </div>
+
+                <!-- Upload Logo WOSM -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Logo WOSM</label>
+                    <div class="flex items-center gap-6">
+                        <div id="logoWosmPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
+                            <?php if (!empty($logoWosmVal) && file_exists(__DIR__ . '/../' . $logoWosmVal)): ?>
+                                <img src="../<?= e($logoWosmVal) ?>" alt="Logo WOSM" class="w-full h-full object-contain">
+                            <?php else: ?>
+                                <span class="text-xs text-gray-400">No Logo</span>
+                            <?php endif; ?>
+                        </div>
+                        <div>
+                            <input type="file" name="logo_wosm_file" accept="image/png,image/jpeg,image/gif,image/webp" id="logoWosmInput" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <p class="text-xs text-gray-400 mt-1">Format: PNG, JPG, GIF, WEBP. Maks 2MB.</p>
+                        </div>
                     </div>
                 </div>
             </div>
