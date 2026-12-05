@@ -11,7 +11,7 @@ Fitur `update_sistem.php` menarik ZIP dari GitHub lalu memasang file yang sudah 
 5. Path file dibatasi. File di luar daftar aman, file traversal (`../`), `.htaccess`, `update_sistem.php`, `uploads/`, `sql/`, `config/koneksi.php`, `config/update_secret.php`, dan `tools/` tidak akan pernah ditimpa.
 6. Isi file PHP dipindai pola berbahaya (`eval`, `exec`, `system`, `shell_exec`, `assert`, `phpinfo`, dan sejenisnya). Temuan menolak seluruh update.
 7. Manifest dengan waktu lebih lama atau sama dengan update terakhir ditolak, sehingga ZIP lama tidak bisa diputar ulang.
-8. Semua file diverifikasi ke folder sementara sebelum menyentuh webroot. Sebelum menimpa, file lama dibackup ke folder temp sistem (di luar webroot) dan disimpan 30 hari untuk rollback manual. Jika penyalinan gagal, file otomatis dikembalikan dari backup.
+8. Semua file diverifikasi ke folder sementara sebelum menyentuh webroot. Sebelum menimpa, file lama dibackup ke folder temp sistem (di luar webroot). Backup disimpan maksimal 10 versi terbaru dan maksimal 30 hari, lalu dibersihkan otomatis. Jika penyalinan gagal, file otomatis dikembalikan dari backup.
 
 Kalau signature tidak valid, update langsung ditolak. Ini yang mencegah orang yang bisa menulis ke repository GitHub (tanpa memegang secret) mengirim kode berbahaya.
 

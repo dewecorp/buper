@@ -5,6 +5,7 @@ $profil = mysqli_fetch_assoc($q);
 $lat = $profil['latitude'] ?? '-6.5453';
 $lng = $profil['longitude'] ?? '110.9543';
 $namaWebPeta = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
+$logoPeta = getPengaturan($conn, 'logo');
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -26,6 +27,9 @@ $namaWebPeta = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
             }
         }
     </script>
+    <?php if (!empty($logoPeta)): ?>
+    <link rel="icon" href="../<?= e($logoPeta) ?>">
+    <?php endif; ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 </head>
 <body class="bg-gray-50">

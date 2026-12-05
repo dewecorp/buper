@@ -177,10 +177,14 @@ if (!is_dir($backupBase) || !mkdir($backupDir, 0700, true)) {
     $fail('Gagal membuat backup. Update dibatalkan agar aman.');
 }
 
-// Hapus backup lama kita sendiri (lebih dari 30 hari).
-foreach ((array) glob($backupBase . '/buper_update_backup_*', GLOB_ONLYDIR) as $oldDir) {
+// Hapus backup lama kita sendiri: simpan maksimal 10 terbaru dan maksimal 30 hari.
+$oldBackups = (array) glob($backupBase . '/buper_update_backup_*', GLOB_ONLYDIR);
+usort($oldBackups, function ($a, $b) {
+    return (@filemtime($b) ?: 0) <=> (@filemtime($a) ?: 0);
+});
+foreach ($oldBackups as $idx => $oldDir) {
     $mtime = @filemtime($oldDir);
-    if ($mtime !== false && $mtime < time() - 30 * 86400) {
+    if ($idx >= 10 || ($mtime !== false && $mtime < time() - 30 * 86400)) {
         rrmdir($oldDir);
     }
 }

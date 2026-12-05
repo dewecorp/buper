@@ -36,6 +36,10 @@ function menuClass($page) {
             </a>
 
             <?php if (isAdmin()): ?>
+                <a href="pengunjung.php" class="<?= menuClass('pengunjung.php') ?>">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12h4l2 6 4-14 2 8h6"/></svg>
+                    Data Pengunjung
+                </a>
                 <a href="profil_buper.php" class="<?= menuClass('profil_buper.php') ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21v-2a4 4 0 00-4-4H9a4 4 0 00-4 4v2m7-12a4 4 0 100-8 4 4 0 000 8z"/></svg>
                     Data Profil

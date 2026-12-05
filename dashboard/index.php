@@ -11,7 +11,6 @@ $total_izin_disetujui = 0;
 $total_izin_selesai = 0;
 $total_izin_ditolak = 0;
 $total_izin = 0;
-$total_fasilitas = 0;
 
 $q1 = mysqli_query($conn, "SELECT COUNT(*) AS total FROM izin_penggunaan WHERE status = 'pending'");
 $r1 = mysqli_fetch_assoc($q1);
@@ -25,10 +24,6 @@ $q3 = mysqli_query($conn, "SELECT COUNT(*) AS total FROM izin_penggunaan");
 $r3 = mysqli_fetch_assoc($q3);
 $total_izin = $r3['total'] ?? 0;
 
-$q4 = mysqli_query($conn, "SELECT COUNT(*) AS total FROM fasilitas");
-$r4 = mysqli_fetch_assoc($q4);
-$total_fasilitas = $r4['total'] ?? 0;
-
 $q5 = mysqli_query($conn, "SELECT COUNT(*) AS total FROM izin_penggunaan WHERE status = 'selesai'");
 $r5 = mysqli_fetch_assoc($q5);
 $total_izin_selesai = $r5['total'] ?? 0;
@@ -36,6 +31,13 @@ $total_izin_selesai = $r5['total'] ?? 0;
 $q6 = mysqli_query($conn, "SELECT COUNT(*) AS total FROM izin_penggunaan WHERE status = 'ditolak'");
 $r6 = mysqli_fetch_assoc($q6);
 $total_izin_ditolak = $r6['total'] ?? 0;
+
+$pct = function (int $n, int $total): int {
+    return $total > 0 ? (int) round($n / $total * 100) : 0;
+};
+$pct_pending = $pct((int) $total_izin_pending, (int) $total_izin);
+$pct_disetujui = $pct((int) $total_izin_disetujui, (int) $total_izin);
+$pct_ditolak = $pct((int) $total_izin_ditolak, (int) $total_izin);
 
 // Aktivitas terbaru
 mysqli_query($conn, "UPDATE aktivitas SET aktivitas = REPLACE(REPLACE(aktivitas, 'GitHub', 'server pusat'), 'github', 'server pusat') WHERE aktivitas LIKE '%github%' OR aktivitas LIKE '%GitHub%'");
@@ -112,59 +114,73 @@ include __DIR__ . '/header.php';
 include __DIR__ . '/sidebar.php';
 ?>
 
-<main class="flex-1 p-6 bg-gray-100 font-jakarta">
+<main class="flex-1 min-w-0 p-6 bg-gray-100 font-jakarta">
     <h1 class="text-2xl font-bold text-gray-900 mb-2">Dashboard</h1>
     <p class="text-sm text-gray-500 mb-6">Ringkasan data Buper Jepara.</p>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-amber-900">Izin Pending</p>
-                <div class="p-2.5 rounded-xl bg-amber-100 text-amber-700 shadow-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        <!-- Izin Pending -->
+        <div class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-amber-400/20 blur-2xl"></div>
+            <div class="relative flex items-start justify-between gap-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/20">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.3 2.807-1.3 3.572 0L15.682 9H4.318L8.257 3.099zM5.571 16H14.43c.963 0 1.75-.787 1.75-1.75v-1.5a1.75 1.75 0 00-1.75-1.75h-8.86a1.75 1.75 0 00-1.75 1.75v1.5c0 .963.787 1.75 1.75 1.75z" clip-rule="evenodd" /></svg>
                 </div>
+                <span class="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200"><?= $pct_pending ?>%</span>
             </div>
-            <p class="text-3xl font-bold text-amber-700 mt-4"><?= e($total_izin_pending) ?></p>
+            <p class="relative mt-4 text-3xl font-bold tracking-tight text-gray-900"><?= e($total_izin_pending) ?></p>
+            <p class="relative text-sm font-medium text-gray-500">Izin Pending</p>
+            <div class="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all" style="width: <?= $pct_pending ?>%"></div>
+            </div>
         </div>
 
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-emerald-900">Izin Disetujui</p>
-                <div class="p-2.5 rounded-xl bg-emerald-100 text-emerald-700 shadow-xs">
+        <!-- Izin Disetujui -->
+        <div class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-emerald-400/20 blur-2xl"></div>
+            <div class="relative flex items-start justify-between gap-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-lg shadow-emerald-500/20">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
                 </div>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200"><?= $pct_disetujui ?>%</span>
             </div>
-            <p class="text-3xl font-bold text-emerald-700 mt-4"><?= e($total_izin_disetujui) ?></p>
+            <p class="relative mt-4 text-3xl font-bold tracking-tight text-gray-900"><?= e($total_izin_disetujui) ?></p>
+            <p class="relative text-sm font-medium text-gray-500">Izin Disetujui</p>
+            <div class="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all" style="width: <?= $pct_disetujui ?>%"></div>
+            </div>
         </div>
 
-        <div class="bg-red-50 border border-red-200 rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-red-900">Ajuan Ditolak</p>
-                <div class="p-2.5 rounded-xl bg-red-100 text-red-700 shadow-xs">
+        <!-- Ajuan Ditolak -->
+        <div class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-rose-400/20 blur-2xl"></div>
+            <div class="relative flex items-start justify-between gap-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-rose-400 to-red-500 text-white shadow-lg shadow-rose-500/20">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
                 </div>
+                <span class="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200"><?= $pct_ditolak ?>%</span>
             </div>
-            <p class="text-3xl font-bold text-red-700 mt-4"><?= e($total_izin_ditolak ?? 0) ?></p>
+            <p class="relative mt-4 text-3xl font-bold tracking-tight text-gray-900"><?= e($total_izin_ditolak ?? 0) ?></p>
+            <p class="relative text-sm font-medium text-gray-500">Ajuan Ditolak</p>
+            <div class="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                <div class="h-full rounded-full bg-gradient-to-r from-rose-400 to-red-500 transition-all" style="width: <?= $pct_ditolak ?>%"></div>
+            </div>
         </div>
 
-        <div class="bg-purple-50 border border-purple-200 rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-purple-900">Total Ajuan Izin</p>
-                <div class="p-2.5 rounded-xl bg-purple-100 text-purple-700 shadow-xs">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" /></svg>
+        <!-- Total Ajuan Izin -->
+        <div class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+            <div class="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-purple-400/20 blur-2xl"></div>
+            <div class="relative flex items-start justify-between gap-3">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-lg shadow-purple-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" /></svg>
                 </div>
+                <span class="rounded-full bg-purple-50 px-2.5 py-1 text-[11px] font-semibold text-purple-700 ring-1 ring-inset ring-purple-200">Total</span>
             </div>
-            <p class="text-3xl font-bold text-purple-700 mt-4"><?= e($total_izin) ?></p>
-        </div>
-
-        <div class="bg-blue-50 border border-blue-200 rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-semibold text-blue-900">Total Fasilitas</p>
-                <div class="p-2.5 rounded-xl bg-blue-100 text-blue-700 shadow-xs">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2h-2zM11 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2h-2z" /></svg>
-                </div>
+            <p class="relative mt-4 text-3xl font-bold tracking-tight text-gray-900"><?= e($total_izin) ?></p>
+            <p class="relative text-sm font-medium text-gray-500">Total Ajuan Izin</p>
+            <div class="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+                <div class="h-full w-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-600"></div>
             </div>
-            <p class="text-3xl font-bold text-blue-700 mt-4"><?= e($total_fasilitas) ?></p>
         </div>
     </div>
 
@@ -263,6 +279,7 @@ include __DIR__ . '/sidebar.php';
             <?php endif; ?>
         </div>
     </div>
+
     </div>
 
 </main>
@@ -318,6 +335,7 @@ new Chart(ctx, {
         }
     }
 });
+
 </script>
 
 <?php include __DIR__ . '/footer.php'; ?>

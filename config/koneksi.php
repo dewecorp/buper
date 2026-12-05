@@ -32,5 +32,9 @@ if (!$conn) {
     die(json_encode(['status' => 'error', 'message' => 'Koneksi database gagal']));
 }
 mysqli_set_charset($conn, "utf8mb4");
+mysqli_query($conn, "SET time_zone = '+07:00'");
 date_default_timezone_set('Asia/Jakarta');
+
+// Catat trafik halaman publik (fungsi internal menjaga agar dashboard/aset diabaikan).
+catatPengunjung($conn);
 ?>

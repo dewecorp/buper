@@ -102,6 +102,27 @@ CREATE TABLE `izin_penggunaan` (
 ) ENGINE=InnoDB;
 
 -- ============================================================
+-- TABEL: pengunjung
+-- ============================================================
+DROP TABLE IF EXISTS `pengunjung`;
+CREATE TABLE `pengunjung` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `ip` VARCHAR(45) NOT NULL,
+  `halaman` VARCHAR(255) NOT NULL,
+  `referrer` VARCHAR(500) NULL,
+  `perangkat` VARCHAR(20) NOT NULL DEFAULT 'Desktop',
+  `browser` VARCHAR(40) NOT NULL DEFAULT 'Lainnya',
+  `os` VARCHAR(40) NOT NULL DEFAULT 'Lainnya',
+  `is_bot` TINYINT(1) NOT NULL DEFAULT 0,
+  `user_agent` VARCHAR(500) NULL,
+  `session_id` VARCHAR(64) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY `idx_pengunjung_created` (`created_at`),
+  KEY `idx_pengunjung_ip` (`ip`),
+  KEY `idx_pengunjung_session` (`session_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================================
 -- TABEL: pengaturan
 -- ============================================================
 DROP TABLE IF EXISTS `pengaturan`;

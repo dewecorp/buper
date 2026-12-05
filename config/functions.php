@@ -371,6 +371,147 @@ function clientIp(): string
 }
 
 /**
+ * Pastikan tabel pengunjung tersedia (dibuat otomatis jika belum ada).
+ */
+function ensurePengunjungTable($conn): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    $ok = (bool) mysqli_query($conn, "CREATE TABLE IF NOT EXISTS pengunjung (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        ip VARCHAR(45) NOT NULL,
+        halaman VARCHAR(255) NOT NULL,
+        referrer VARCHAR(500) NULL,
+        perangkat VARCHAR(20) NOT NULL DEFAULT 'Desktop',
+        browser VARCHAR(40) NOT NULL DEFAULT 'Lainnya',
+        os VARCHAR(40) NOT NULL DEFAULT 'Lainnya',
+        is_bot TINYINT(1) NOT NULL DEFAULT 0,
+        user_agent VARCHAR(500) NULL,
+        session_id VARCHAR(64) NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_pengunjung_created (created_at),
+        KEY idx_pengunjung_ip (ip),
+        KEY idx_pengunjung_session (session_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    return $ok;
+}
+
+/**
+ * Bersihkan teks dari kontrol karakter dan potong panjangnya.
+ */
+function bersihkanTeksPengunjung(?string $value, int $max): string
+{
+    $value = preg_replace('/[\x00-\x1F\x7F]/', ' ', (string) $value);
+    if ($value === null) $value = '';
+    if (function_exists('iconv')) {
+        $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $value);
+        if ($clean !== false) $value = $clean;
+    }
+    if (function_exists('mb_substr')) {
+        return mb_substr($value, 0, $max, 'UTF-8');
+    }
+    return substr($value, 0, $max);
+}
+
+function deteksiPerangkatPengunjung(string $ua): string
+{
+    if ($ua === '') return 'Tidak diketahui';
+    if (preg_match('/ipad|tablet|kindle|silk|playbook|nexus 7|nexus 9/i', $ua)) return 'Tablet';
+    if (preg_match('/mobile|iphone|ipod|android.*mobile|windows phone|blackberry|opera mini|iemobile/i', $ua)) return 'Mobile';
+    return 'Desktop';
+}
+
+function deteksiBrowserPengunjung(string $ua): string
+{
+    if ($ua === '') return 'Tidak diketahui';
+    if (preg_match('/EdgA|EdgiOS|Edg\//i', $ua)) return 'Edge';
+    if (preg_match('/OPR\/|Opera Mini|Opera Mobi/i', $ua)) return 'Opera';
+    if (preg_match('/SamsungBrowser/i', $ua)) return 'Samsung Internet';
+    if (preg_match('/CriOS|Chrome\//i', $ua)) return 'Chrome';
+    if (preg_match('/FxiOS|Firefox\//i', $ua)) return 'Firefox';
+    if (preg_match('/MSIE|Trident\//i', $ua)) return 'Internet Explorer';
+    if (preg_match('/Safari\//i', $ua)) return 'Safari';
+    return 'Lainnya';
+}
+
+function deteksiOsPengunjung(string $ua): string
+{
+    if ($ua === '') return 'Tidak diketahui';
+    if (preg_match('/Windows NT/i', $ua)) return 'Windows';
+    if (preg_match('/Android/i', $ua)) return 'Android';
+    if (preg_match('/iPhone|iPad|iPod/i', $ua)) return 'iOS';
+    if (preg_match('/Mac OS X/i', $ua)) return 'macOS';
+    if (preg_match('/CrOS/i', $ua)) return 'ChromeOS';
+    if (preg_match('/Linux/i', $ua)) return 'Linux';
+    return 'Lainnya';
+}
+
+function uaAdalahBotPengunjung(string $ua): bool
+{
+    if ($ua === '') return false;
+    return (bool) preg_match('/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|pinterest|vkshare|w3c_validator|curl|wget|python|go-http-client|java\/|scrapy|headless|phantomjs|lighthouse|pagespeed|uptime|monitoring/i', $ua);
+}
+
+/**
+ * Catat kunjungan halaman publik. Tidak pernah mengganggu render halaman.
+ */
+function catatPengunjung($conn): void
+{
+    if (PHP_SAPI === 'cli') return;
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') return;
+    if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower((string) $_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') return;
+
+    $path = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+    if ($path === '') $path = '/';
+
+    // Jangan hitung dashboard, proses, aset, dan endpoint internal.
+    if (preg_match('#^/(dashboard|proses|ajax|auth|config|assets|uploads|sql|tools|vendor|node_modules|tmp_update)(/|$)#i', $path)) return;
+    if (preg_match('#/(cetak_izin|preview_surat)(\.php)?$#i', $path)) return;
+
+    // Hanya halaman HTML/PHP, bukan gambar, CSS, atau file statis.
+    $ext = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+    if ($ext !== '' && $ext !== 'php') return;
+
+    $ua = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 1000);
+    $isBot = uaAdalahBotPengunjung($ua) ? 1 : 0;
+
+    $ip = clientIp();
+    $halaman = bersihkanTeksPengunjung(rawurldecode($path), 255);
+    $referrer = bersihkanTeksPengunjung($_SERVER['HTTP_REFERER'] ?? '', 500);
+    $perangkat = deteksiPerangkatPengunjung($ua);
+    $browser = deteksiBrowserPengunjung($ua);
+    $os = deteksiOsPengunjung($ua);
+    $uaSimpan = bersihkanTeksPengunjung($ua, 500);
+    $sid = bersihkanTeksPengunjung(session_id(), 64);
+
+    $sql = "INSERT INTO pengunjung (ip, halaman, referrer, perangkat, browser, os, is_bot, user_agent, session_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    $stmt = mysqli_prepare($conn, $sql);
+    if (!$stmt) {
+        if (!ensurePengunjungTable($conn)) return;
+        $stmt = mysqli_prepare($conn, $sql);
+        if (!$stmt) return;
+    }
+    mysqli_stmt_bind_param($stmt, 'ssssssiss', $ip, $halaman, $referrer, $perangkat, $browser, $os, $isBot, $uaSimpan, $sid);
+    $ok = mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+
+    if (!$ok) {
+        if (!ensurePengunjungTable($conn)) return;
+        $stmt = mysqli_prepare($conn, $sql);
+        if (!$stmt) return;
+        mysqli_stmt_bind_param($stmt, 'ssssssiss', $ip, $halaman, $referrer, $perangkat, $browser, $os, $isBot, $uaSimpan, $sid);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+    }
+
+    // Bersihkan log lama sesekali saja agar tidak membebani tiap request.
+    if (mt_rand(1, 50) === 1) {
+        mysqli_query($conn, "DELETE FROM pengunjung WHERE created_at < DATE_SUB(NOW(), INTERVAL 24 HOUR) LIMIT 5000");
+    }
+}
+
+/**
  * Pastikan tabel rate_limits tersedia (dibuat otomatis jika belum ada).
  */
 function ensureRateLimitTable($conn): bool
