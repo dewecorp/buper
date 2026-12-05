@@ -46,29 +46,20 @@ while ($row = mysqli_fetch_assoc($q)) $daftar[] = $row;
             </a>
         </div>
         <?php endif; ?>
-        <div class="w-full overflow-x-auto border border-gray-100 rounded-lg scroll-thin">
-            <table class="min-w-full table-auto">
-                <thead>
-                    <tr class="bg-gray-100 text-gray-600 text-sm leading-normal">
-                        <th class="py-3 px-4 text-center w-10">
-                            <?php if ($role === 'admin'): ?>
+        <div class="w-full max-h-[620px] overflow-y-auto border border-gray-100 rounded-lg scroll-thin">
+            <table class="w-full table-fixed">
+                <thead class="sticky top-0 z-10 bg-gray-100">
+                    <tr class="text-gray-600 text-sm leading-normal">
+                        <?php if ($role === 'admin'): ?>
+                        <th class="py-3 px-3 text-center" style="width:4%">
                             <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
-                            <?php endif; ?>
                         </th>
-                        <th class="py-3 px-4 text-left w-10">No</th>
-                        <th class="py-3 px-4 text-left w-36">No. Registrasi</th>
-                        <th class="py-3 px-4 text-left w-48">Nama Peminjam</th>
-                        <th class="py-3 px-4 text-left w-28">No. WA</th>
-                        <th class="py-3 px-4 text-left w-44">Nama Kegiatan</th>
-                        <th class="py-3 px-4 text-left w-36">Penanggung Jawab</th>
-                        <th class="py-3 px-4 text-left w-36">Organisasi</th>
-                        <th class="py-3 px-4 text-left w-28">Bentuk Kegiatan</th>
-                        <th class="py-3 px-4 text-left w-52">Tanggal</th>
-                        <th class="py-3 px-4 text-center w-16">Peserta</th>
-                        <th class="py-3 px-4 text-center w-20">Pendamping</th>
-                        <th class="py-3 px-4 text-center w-12">File</th>
-                        <th class="py-3 px-4 text-center w-24">Status</th>
-                        <th class="py-3 px-4 text-center w-28">Aksi</th>
+                        <?php endif; ?>
+                        <th class="py-3 px-3 text-left" style="width:5%">No</th>
+                        <th class="py-3 px-3 text-left" style="width:40%">Peminjam</th>
+                        <th class="py-3 px-3 text-left" style="width:22%">Tanggal</th>
+                        <th class="py-3 px-3 text-center" style="width:18%">Status</th>
+                        <th class="py-3 px-3" style="width:9%"></th>
                     </tr>
                 </thead>
                 <tbody class="text-gray-700">
@@ -79,76 +70,89 @@ while ($row = mysqli_fetch_assoc($q)) $daftar[] = $row;
                         elseif ($bk === 'outbond') $bk = 'Out Bond';
                         elseif ($bk === 'outdoor_project') $bk = 'Outdoor Project';
                         elseif ($bk === 'lainnya') $bk = 'Lainnya';
+
+                        $statusClass = 'bg-gray-100 text-gray-700';
+                        if ($row['status'] === 'pending') $statusClass = 'bg-yellow-100 text-yellow-700';
+                        elseif ($row['status'] === 'disetujui') $statusClass = 'bg-emerald-100 text-emerald-700';
+                        elseif ($row['status'] === 'ditolak') $statusClass = 'bg-red-100 text-red-700';
+                        elseif ($row['status'] === 'selesai') $statusClass = 'bg-blue-100 text-blue-700';
+                        $colspan = $role === 'admin' ? 6 : 5;
                     ?>
-                    <tr class="border-b border-gray-100 hover:bg-gray-50">
+                    <tr class="border-b border-gray-100 hover:bg-gray-50 align-top">
                         <?php if ($role === 'admin'): ?>
-                        <td class="py-3 px-4 text-center"><input type="checkbox" class="row-checkbox rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" value="<?= e($row['id']) ?>"></td>
+                        <td class="py-3 px-3 text-center"><input type="checkbox" class="row-checkbox rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" value="<?= e($row['id']) ?>"></td>
                         <?php endif; ?>
-                        <td class="py-3 px-4 font-medium"><?= e($i + 1) ?></td>
-                        <td class="py-3 px-4 font-mono text-xs"><?= e($row['nomor_registrasi'] ?? '-') ?></td>
-                        <td class="py-3 px-4 font-medium whitespace-nowrap"><?= e($row['nama_peminjam']) ?></td>
-                        <td class="py-3 px-4 whitespace-nowrap"><?= e($row['nowa'] ?? '-') ?></td>
-                        <td class="py-3 px-4"><?= e($row['nama_kegiatan'] ?? '-') ?></td>
-                        <td class="py-3 px-4"><?= e($row['penanggung_jawab'] ?? '-') ?></td>
-                        <td class="py-3 px-4"><?= e($row['organisasi'] ?? '-') ?></td>
-                        <td class="py-3 px-4"><?= e($bk) ?></td>
-                        <td class="py-3 px-4 text-sm whitespace-nowrap">
-                            <?= e(formatTanggal($row['tanggal_mulai'])) ?> - <?= e(formatTanggal($row['tanggal_selesai'])) ?>
+                        <td class="py-3 px-3 font-medium text-gray-500"><?= e($i + 1) ?></td>
+                        <td class="py-3 px-3">
+                            <span class="block truncate font-semibold text-gray-800" title="<?= e($row['nama_peminjam']) ?>"><?= e($row['nama_peminjam']) ?></span>
+                            <span class="block truncate font-mono text-[11px] text-gray-400" title="<?= e($row['nomor_registrasi'] ?? '-') ?>"><?= e($row['nomor_registrasi'] ?? '-') ?></span>
                         </td>
-                        <td class="py-3 px-4 text-center"><?= e($row['jumlah_peserta']) ?></td>
-                        <td class="py-3 px-4 text-center"><?= e($row['jumlah_pendamping'] ?? '0') ?></td>
-                        <td class="py-3 px-4 text-center">
-                            <?php if (!empty($row['file_surat'])): ?>
-                                <button onclick="previewSurat(<?= e($row['id']) ?>)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition" title="Preview & Cetak Surat">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                                </button>
-                            <?php else: ?>
-                                <span class="text-gray-400">-</span>
-                            <?php endif; ?>
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <?php
-                            $statusClass = 'bg-gray-100 text-gray-700';
-                            if ($row['status'] === 'pending') $statusClass = 'bg-yellow-100 text-yellow-700';
-                            elseif ($row['status'] === 'disetujui') $statusClass = 'bg-emerald-100 text-emerald-700';
-                            elseif ($row['status'] === 'ditolak') $statusClass = 'bg-red-100 text-red-700';
-                            elseif ($row['status'] === 'selesai') $statusClass = 'bg-blue-100 text-blue-700';
-                            ?>
-                            <button data-id="<?= (int) $row['id'] ?>" data-status="<?= e($row['status']) ?>" data-catatan="<?= e($row['catatan_admin'] ?? '') ?>" onclick="editStatus(this.dataset.id, this.dataset.status, this.dataset.catatan)" class="px-2.5 py-1 text-xs font-semibold rounded-full <?= $statusClass ?> hover:opacity-80 transition inline-flex items-center gap-1 cursor-pointer" title="Ubah status">
+                        <td class="py-3 px-3 text-xs text-gray-600"><span class="block truncate" title="<?= e(formatTanggal($row['tanggal_mulai'])) ?> - <?= e(formatTanggal($row['tanggal_selesai'])) ?>"><?= e(formatTanggal($row['tanggal_mulai'])) ?> - <?= e(formatTanggal($row['tanggal_selesai'])) ?></span></td>
+                        <td class="py-3 px-3 text-center">
+                            <button data-id="<?= (int) $row['id'] ?>" data-status="<?= e($row['status']) ?>" data-catatan="<?= e($row['catatan_admin'] ?? '') ?>" onclick="editStatus(this.dataset.id, this.dataset.status, this.dataset.catatan)" class="px-2.5 py-1 text-[11px] font-semibold rounded-full <?= $statusClass ?> hover:opacity-80 transition inline-flex items-center gap-1 cursor-pointer" title="Ubah status">
                                 <span><?= e(ucfirst($row['status'])) ?></span>
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                             </button>
                         </td>
-                        <td class="py-3 px-4 text-center">
-                            <div class="flex items-center justify-center gap-1">
-                                <button data-id="<?= (int) $row['id'] ?>" data-status="<?= e($row['status']) ?>" data-catatan="<?= e($row['catatan_admin'] ?? '') ?>" onclick="editStatus(this.dataset.id, this.dataset.status, this.dataset.catatan)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition" title="Ubah Status">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        <td class="py-3 px-3 text-right">
+                            <button type="button" onclick="toggleDetail(this)" class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:bg-gray-100 transition" aria-label="Tampilkan detail">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16M4 12h16"/></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hidden">
+                        <td colspan="<?= $colspan ?>" class="bg-gray-50/70 px-4 py-4 border-b border-gray-100">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 text-xs mb-4">
+                                <div><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">No. Registrasi</span><span class="block break-all text-gray-700 font-mono"><?= e($row['nomor_registrasi'] ?? '-') ?></span></div>
+                                <div><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">No. WA</span><span class="block break-all text-gray-700"><?= e($row['nowa'] ?? '-') ?></span></div>
+                                <div class="sm:col-span-2"><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Nama Kegiatan</span><span class="block break-words text-gray-700"><?= e($row['nama_kegiatan'] ?? '-') ?></span></div>
+                                <div><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Penanggung Jawab</span><span class="block break-words text-gray-700"><?= e($row['penanggung_jawab'] ?? '-') ?></span></div>
+                                <div><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Organisasi</span><span class="block break-words text-gray-700"><?= e($row['organisasi'] ?? '-') ?></span></div>
+                                <div><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Bentuk Kegiatan</span><span class="block break-words text-gray-700"><?= e($bk ?: '-') ?></span></div>
+                                <div><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Peserta / Pendamping</span><span class="block text-gray-700"><?= e($row['jumlah_peserta']) ?> / <?= e($row['jumlah_pendamping'] ?? '0') ?></span></div>
+                                <div class="sm:col-span-2 lg:col-span-4"><span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Catatan Admin</span><span class="block break-words text-gray-700"><?= e($row['catatan_admin'] ?? '-') ?></span></div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <?php if (!empty($row['file_surat'])): ?>
+                                <button onclick="previewSurat(<?= e($row['id']) ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-50 text-purple-700 text-xs font-semibold hover:bg-purple-100 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                                    Preview Surat
+                                </button>
+                                <?php endif; ?>
+                                <button data-id="<?= (int) $row['id'] ?>" data-status="<?= e($row['status']) ?>" data-catatan="<?= e($row['catatan_admin'] ?? '') ?>" onclick="editStatus(this.dataset.id, this.dataset.status, this.dataset.catatan)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold hover:bg-amber-100 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                    Ubah Status
                                 </button>
                                 <?php if ($row['status'] === 'pending'): ?>
-                                    <button onclick="approveIzin(<?= e($row['id']) ?>)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition" title="Setujui">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    <button onclick="approveIzin(<?= e($row['id']) ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        Setujui
                                     </button>
-                                    <button onclick="rejectIzin(<?= e($row['id']) ?>)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition" title="Tolak">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    <button onclick="rejectIzin(<?= e($row['id']) ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                        Tolak
                                     </button>
                                 <?php endif; ?>
                                 <?php if ($row['status'] === 'disetujui'): ?>
-                                    <button onclick="selesaiIzin(<?= e($row['id']) ?>)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition" title="Selesai">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <button onclick="selesaiIzin(<?= e($row['id']) ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 transition">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Selesai
                                     </button>
                                 <?php endif; ?>
-                                <a href="cetak_izin.php?id=<?= e($row['id']) ?>" target="_blank" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-purple-50 text-purple-600 hover:bg-purple-100 transition" title="Cetak">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                <a href="cetak_izin.php?id=<?= e($row['id']) ?>" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-50 text-purple-700 text-xs font-semibold hover:bg-purple-100 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                    Cetak
                                 </a>
-                                <button onclick="deleteIzin(<?= e($row['id']) ?>)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition" title="Hapus">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                <button onclick="deleteIzin(<?= e($row['id']) ?>)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    Hapus
                                 </button>
                             </div>
                         </td>
                     </tr>
                     <?php endforeach; ?>
                     <?php if (empty($daftar)): ?>
-                    <tr><td colspan="<?= $role === 'admin' ? 15 : 14 ?>" class="py-8 text-center text-gray-500">Belum ada data izin.</td></tr>
+                    <tr><td colspan="<?= $role === 'admin' ? 6 : 5 ?>" class="py-8 text-center text-gray-500">Belum ada data izin.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -564,6 +568,16 @@ function resetRegistrasi() {
             .catch(() => Swal.fire({ icon: 'error', title: 'Error', text: 'Kesalahan koneksi.' }));
         }
     });
+}
+
+function toggleDetail(btn) {
+    const row = btn.closest('tr').nextElementSibling;
+    if (!row) return;
+    const isHidden = row.classList.contains('hidden');
+    row.classList.toggle('hidden');
+    const icon = btn.querySelector('svg');
+    if (icon) icon.classList.toggle('rotate-45', isHidden);
+    btn.setAttribute('aria-label', isHidden ? 'Sembunyikan detail' : 'Tampilkan detail');
 }
 </script>
 
