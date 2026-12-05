@@ -22,16 +22,26 @@ if (!$isPublic) {
 
 // Role checks for protected actions
 if ($action === 'delete') {
-    if (!in_array($role, ['pengelola', 'admin'])) jsonResponse(false, 'Akses ditolak.');
+    if (!in_array($role, ['pengelola', 'admin'], true)) jsonResponse(false, 'Akses ditolak.');
 }
 if (($action === 'edit') && !$isPublic) {
-    if ($role !== 'pengelola') jsonResponse(false, 'Hanya pengelola yang dapat mengubah data izin.');
+    if (!in_array($role, ['pengelola', 'admin'], true)) jsonResponse(false, 'Akses ditolak.');
 }
-if ($action === 'approve' || $action === 'reject' || $action === 'selesai' || $action === 'change_status') {
-    if (!in_array($role, ['pengelola', 'admin'])) jsonResponse(false, 'Akses ditolak.');
+if (in_array($action, ['approve', 'reject', 'selesai', 'change_status'], true)) {
+    if (!in_array($role, ['pengelola', 'admin'], true)) jsonResponse(false, 'Akses ditolak.');
+}
+// Aksi massal hanya untuk admin.
+if (in_array($action, ['bulk_delete', 'reset_registrasi'], true) && !isAdmin()) {
+    jsonResponse(false, 'Akses ditolak.');
 }
 
 if ($action === 'add' || $action === 'add_public') {
+    // Batasi spam pengajuan publik per IP (maks 10 per jam).
+    $rl = rateLimitHit($conn, 'izin-add:' . clientIp(), 10, 3600);
+    if (!$rl['allowed']) {
+        jsonResponse(false, 'Terlalu banyak pengajuan dari jaringan ini. Coba lagi nanti.');
+    }
+
     $nama_peminjam     = mysqli_real_escape_string($conn, trim($_POST['nama_peminjam'] ?? ''));
     $organisasi        = mysqli_real_escape_string($conn, trim($_POST['organisasi'] ?? ''));
     $telepon           = mysqli_real_escape_string($conn, trim($_POST['telepon'] ?? ''));
@@ -64,8 +74,12 @@ if ($action === 'add' || $action === 'add_public') {
         if ($_FILES['file_surat']['size'] > 2097152) {
             jsonResponse(false, 'Ukuran file maksimal 2 MB.');
         }
-        $ext = strtolower(pathinfo($_FILES['file_surat']['name'], PATHINFO_EXTENSION));
-        $name = 'surat_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        $clientExt = strtolower(pathinfo($_FILES['file_surat']['name'], PATHINFO_EXTENSION));
+        if ($clientExt !== 'pdf') {
+            jsonResponse(false, 'File harus berformat PDF.');
+        }
+        // Paksa ekstensi .pdf — jangan pernah memakai ekstensi dari nama file klien.
+        $name = 'surat_' . bin2hex(random_bytes(8)) . '.pdf';
         $dest = __DIR__ . '/../uploads/' . $name;
         if (move_uploaded_file($_FILES['file_surat']['tmp_name'], $dest)) {
             $file_surat = 'uploads/' . $name;
@@ -112,9 +126,9 @@ if ($action === 'add' || $action === 'add_public') {
 
         jsonResponse(true, 'Izin berhasil diajukan.', $extra);
     } else {
-        $err = mysqli_error($conn);
+        error_log('izin query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'edit') {
     $id              = (int) ($_POST['id'] ?? 0);
@@ -138,11 +152,16 @@ if ($action === 'add' || $action === 'add_public') {
         catatAktivitas($conn, "Mengedit izin penggunaan #{$id}", "edit");
         jsonResponse(true, 'Izin berhasil diperbarui.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('izin query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'edit_public') {
+    $rl = rateLimitHit($conn, 'izin-edit:' . clientIp(), 20, 3600);
+    if (!$rl['allowed']) {
+        jsonResponse(false, 'Terlalu banyak percobaan. Coba lagi nanti.');
+    }
+
     $id                = (int) ($_POST['id'] ?? 0);
     $nama_peminjam     = mysqli_real_escape_string($conn, trim($_POST['nama_peminjam'] ?? ''));
     $organisasi        = mysqli_real_escape_string($conn, trim($_POST['organisasi'] ?? ''));
@@ -189,13 +208,13 @@ if ($action === 'add' || $action === 'add_public') {
         finfo_close($finfo);
         if ($mime !== 'application/pdf') jsonResponse(false, 'File harus berupa PDF.');
         if ($_FILES['file_surat']['size'] > 2097152) jsonResponse(false, 'Ukuran file maksimal 2 MB.');
-        $ext = strtolower(pathinfo($_FILES['file_surat']['name'], PATHINFO_EXTENSION));
-        $name = 'surat_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        $clientExt = strtolower(pathinfo($_FILES['file_surat']['name'], PATHINFO_EXTENSION));
+        if ($clientExt !== 'pdf') jsonResponse(false, 'File harus berformat PDF.');
+        // Paksa ekstensi .pdf — jangan pernah memakai ekstensi dari nama file klien.
+        $name = 'surat_' . bin2hex(random_bytes(8)) . '.pdf';
         $dest = __DIR__ . '/../uploads/' . $name;
         if (move_uploaded_file($_FILES['file_surat']['tmp_name'], $dest)) {
-            if (!empty($file_surat) && file_exists(__DIR__ . '/../' . $file_surat)) {
-                @unlink(__DIR__ . '/../' . $file_surat);
-            }
+            deleteUploadedFile($file_surat);
             $file_surat = 'uploads/' . $name;
         } else {
             jsonResponse(false, 'Gagal menyimpan file.');
@@ -211,9 +230,9 @@ if ($action === 'add' || $action === 'add_public') {
         catatAktivitas($conn, "Mengedit ajuan publik #{$id}", "edit");
         jsonResponse(true, 'Ajuan berhasil diperbarui.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('izin query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'delete') {
     $id = (int) ($_POST['id'] ?? 0);
@@ -229,7 +248,8 @@ if ($action === 'add' || $action === 'add_public') {
         jsonResponse(true, 'Izin berhasil dihapus.');
     } else {
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . mysqli_error($conn));
+        error_log('izin query failed: ' . mysqli_error($conn));
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'bulk_delete') {
     $ids = json_decode($_POST['ids'] ?? '[]', true);
@@ -254,7 +274,8 @@ if ($action === 'add' || $action === 'add_public') {
         jsonResponse(true, "{$cnt} izin berhasil dihapus.");
     } else {
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . mysqli_error($conn));
+        error_log('izin query failed: ' . mysqli_error($conn));
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'reset_registrasi') {
     $q = mysqli_query($conn, "SELECT id, created_at FROM izin_penggunaan ORDER BY id ASC");
@@ -306,9 +327,9 @@ if ($action === 'add' || $action === 'add_public') {
 
         jsonResponse(true, 'Izin disetujui.', $extra);
     } else {
-        $err = mysqli_error($conn);
+        error_log('izin query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'reject') {
     $id = (int) ($_POST['id'] ?? 0);
@@ -344,9 +365,9 @@ if ($action === 'add' || $action === 'add_public') {
 
         jsonResponse(true, 'Izin ditolak.', $extra);
     } else {
-        $err = mysqli_error($conn);
+        error_log('izin query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'selesai') {
     $id = (int) ($_POST['id'] ?? 0);
@@ -364,9 +385,9 @@ if ($action === 'add' || $action === 'add_public') {
         catatAktivitas($conn, "Menyelesaikan izin #{$id}: {$r2['nama_peminjam']}", "edit");
         jsonResponse(true, 'Status diubah selesai.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('izin query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'change_status') {
     $id      = (int) ($_POST['id'] ?? 0);
@@ -386,9 +407,9 @@ if ($action === 'add' || $action === 'add_public') {
         catatAktivitas($conn, "Mengubah status izin #{$id} menjadi {$status}", "edit");
         jsonResponse(true, "Status izin berhasil diubah menjadi {$status}.");
     } else {
-        $err = mysqli_error($conn);
+        error_log('izin query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } else {
     jsonResponse(false, 'Aksi tidak dikenal.');

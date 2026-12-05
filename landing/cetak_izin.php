@@ -13,6 +13,11 @@ if (!$row) die('Data tidak ditemukan.');
 
 // Akses: user login bebas; publik wajib cocokkan nomor WA pemilik ajuan
 if (!isLogin()) {
+    $rl = rateLimitHit($conn, 'cetak-izin:' . clientIp(), 30, 3600);
+    if (!$rl['allowed']) {
+        http_response_code(429);
+        die('Terlalu banyak permintaan. Coba lagi nanti.');
+    }
     $nowa = trim($_GET['nowa'] ?? '');
     if ($nowa === '' || !hash_equals((string)($row['nowa'] ?? ''), $nowa)) {
         die('Akses ditolak.');

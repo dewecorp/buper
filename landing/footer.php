@@ -37,3 +37,5 @@ $namaFooter = $profil['nama_buper'] ?? (getPengaturan($conn, 'nama_website') ?: 
         &copy; <?= date('Y') ?> <?= e($namaFooter) ?>. All rights reserved.
     </div>
 </footer>
+
+<?php include __DIR__ . '/whatsapp_float.php'; ?>

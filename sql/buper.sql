@@ -115,12 +115,10 @@ CREATE TABLE `pengaturan` (
 
 -- ============================================================
 -- SEED DATA: users
--- admin / admin123
--- pengelola / pengelola123
+-- PENTING: ganti password akun default segera setelah instalasi.
 -- ============================================================
 INSERT INTO `users` (`username`, `password`, `nama_lengkap`, `role`) VALUES
-('admin', '$2y$12$HgMdqMO8xH0L0yAe7q5BF.sAFzQLCcqeMvmYotsBLmbQ6zy8/t7rS', 'Administrator', 'admin'),
-('pengelola', '$2y$12$bv7.9gtLolw58Viux.I9DuopcYZRBhMF6WovuMsQYcbWezopuRF92', 'Pengelola Buper', 'pengelola');
+('admin', '$2y$12$SQofvYkSUh/oVByFsm.NPO0.2ZV1FMHYZYkI9UY6hXG.Tl.WaAIXm', 'Administrator', 'admin');
 
 -- ============================================================
 -- SEED DATA: profil

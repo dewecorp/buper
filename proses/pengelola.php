@@ -34,9 +34,9 @@ if ($action === 'add') {
         catatAktivitas($conn, "Menambahkan pengelola: {$nama}", "tambah");
         jsonResponse(true, 'Pengelola berhasil ditambahkan.', ['insert_id' => $insertedId]);
     } else {
-        $err = mysqli_error($conn);
+        error_log('pengelola query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'edit') {
     $id      = (int) ($_POST['id'] ?? 0);
@@ -54,9 +54,7 @@ if ($action === 'add') {
         if ($err) jsonResponse(false, $err);
         $foto = saveUploadedImage($_FILES['foto'], 'pengelola');
         if (!$foto) jsonResponse(false, 'Gagal menyimpan foto.');
-        if (!empty($foto_lama) && file_exists(__DIR__ . '/../' . $foto_lama)) {
-            @unlink(__DIR__ . '/../' . $foto_lama);
-        }
+        deleteUploadedFile($foto_lama);
     }
 
     $stmt = mysqli_prepare($conn, "UPDATE pengelola SET nama=?, jabatan=?, foto=?, urutan=?, status=? WHERE id=?");
@@ -68,9 +66,9 @@ if ($action === 'add') {
         catatAktivitas($conn, "Mengedit pengelola: {$nama}", "edit");
         jsonResponse(true, 'Pengelola berhasil diperbarui.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('pengelola query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'delete') {
     $id = (int) ($_POST['id'] ?? 0);
@@ -88,15 +86,14 @@ if ($action === 'add') {
     mysqli_stmt_bind_param($stmt, 'i', $id);
 
     if (mysqli_stmt_execute($stmt)) {
-        if ($row && !empty($row['foto']) && file_exists(__DIR__ . '/../' . $row['foto'])) {
-            @unlink(__DIR__ . '/../' . $row['foto']);
-        }
+        if ($row) deleteUploadedFile($row['foto'] ?? null);
         mysqli_stmt_close($stmt);
         catatAktivitas($conn, "Menghapus pengelola #{$id}", "hapus");
         jsonResponse(true, 'Pengelola berhasil dihapus.');
     } else {
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . mysqli_error($conn));
+        error_log('pengelola query failed: ' . mysqli_error($conn));
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'import') {
     $rowsJson = $_POST['rows'] ?? '';
@@ -146,7 +143,8 @@ if ($action === 'add') {
     } catch (Exception $e) {
         mysqli_rollback($conn);
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Impor dibatalkan: ' . $e->getMessage());
+        error_log('pengelola import failed: ' . $e->getMessage());
+        jsonResponse(false, 'Impor dibatalkan. Terjadi kesalahan sistem.');
     }
 } else {
     jsonResponse(false, 'Aksi tidak dikenal.');

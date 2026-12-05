@@ -33,9 +33,7 @@ if ($action === 'edit') {
         if ($err) jsonResponse(false, $err);
         $foto = saveUploadedImage($_FILES['foto'], 'profil');
         if (!$foto) jsonResponse(false, 'Gagal menyimpan foto.');
-        if (!empty($foto_lama) && file_exists(__DIR__ . '/../' . $foto_lama)) {
-            @unlink(__DIR__ . '/../' . $foto_lama);
-        }
+        deleteUploadedFile($foto_lama);
     }
 
     $stmt = mysqli_prepare($conn, "UPDATE profil SET nama_buper=?, deskripsi=?, sejarah=?, visi=?, misi=?, alamat=?, telepon=?, email=?, foto=?, latitude=?, longitude=? WHERE id=?");
@@ -47,9 +45,9 @@ if ($action === 'edit') {
         catatAktivitas($conn, "Memperbarui profil buper", "edit");
         jsonResponse(true, 'Profil berhasil diperbarui.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('profil query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } else {
     jsonResponse(false, 'Aksi tidak dikenal.');

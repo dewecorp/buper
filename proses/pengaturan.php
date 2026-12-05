@@ -34,10 +34,21 @@ if ($action === 'edit') {
         jsonResponse(true, 'Logo berhasil diperbarui.');
     }
 
+    // Hanya boleh memperbarui key pengaturan yang memang sudah ada (cegah mass-assignment).
+    $allowedKeys = [];
+    $qKeys = mysqli_query($conn, "SELECT nama_pengaturan FROM pengaturan");
+    while ($qKeys && $rk = mysqli_fetch_assoc($qKeys)) {
+        $allowedKeys[$rk['nama_pengaturan']] = true;
+    }
+
     $success = 0;
     foreach ($settings as $key => $value) {
         $nama = trim((string) $key);
+        if (!isset($allowedKeys[$nama])) continue;
         $nilai = is_array($value) ? '' : trim((string) $value);
+        if (strlen($nilai) > 5000) continue;
+        // Jangan timpa API key hanya karena field dikosongkan.
+        if ($nama === 'wa_api_key' && $nilai === '') continue;
         $stmt = mysqli_prepare($conn, "INSERT INTO pengaturan (nama_pengaturan, nilai) VALUES (?, ?) ON DUPLICATE KEY UPDATE nilai=VALUES(nilai)");
         if ($stmt) {
             mysqli_stmt_bind_param($stmt, 'ss', $nama, $nilai);

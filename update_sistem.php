@@ -1,14 +1,24 @@
 <?php
 require_once __DIR__ . '/config/koneksi.php';
+require_once __DIR__ . '/config/update_lib.php';
+
 cekSessionTimeout();
+header('Content-Type: application/json; charset=utf-8');
+
 if (!isLogin() || !isAdmin()) {
-    header('Content-Type: application/json');
     echo json_encode(['success' => false, 'message' => 'Hanya admin yang dapat memperbarui sistem.']);
     exit;
 }
 requireCSRF();
 
-header('Content-Type: application/json');
+$secret = updateGetSecret();
+if (!$secret) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Update terkunci: UPDATE_SECRET belum diset (minimal 32 karakter).',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 // Rate limit: hanya 1 kali per jam per user
 $lastUpdate = $_SESSION['last_update_sistem'] ?? 0;
@@ -22,192 +32,256 @@ if (time() - $lastUpdate < 3600) {
 $repoZip = 'https://github.com/dewecorp/buper/archive/refs/heads/main.zip';
 $tmpDir = __DIR__ . '/tmp_update';
 $zipFile = $tmpDir . '/repo.zip';
-$extractDir = $tmpDir . '/buper-main';
+
+$fail = function (string $message, int $httpCode = 200) use (&$tmpDir): void {
+    if (is_dir($tmpDir)) rrmdir($tmpDir);
+    if ($httpCode !== 200) http_response_code($httpCode);
+    echo json_encode(['success' => false, 'message' => $message], JSON_UNESCAPED_UNICODE);
+    exit;
+};
 
 // Bersihkan tmp sebelumnya jika ada
-if (is_dir($tmpDir)) {
-    rrmdir($tmpDir);
-}
-
+if (is_dir($tmpDir)) rrmdir($tmpDir);
 if (!mkdir($tmpDir, 0755, true)) {
-    echo json_encode(['success' => false, 'message' => 'Gagal membuat direktori temporary.']);
-    exit;
+    $fail('Gagal membuat direktori temporary.');
 }
 
 // Download ZIP
 $ch = curl_init($repoZip);
 $fp = fopen($zipFile, 'wb');
 if (!$ch || !$fp) {
-    echo json_encode(['success' => false, 'message' => 'Gagal menginisialisasi download.']);
-    exit;
+    if (is_resource($fp)) fclose($fp);
+    $fail('Gagal menginisialisasi download.');
 }
 curl_setopt($ch, CURLOPT_FILE, $fp);
 curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
 curl_setopt($ch, CURLOPT_TIMEOUT, 120);
 curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
 curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
+curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 curl_exec($ch);
-$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$finalUrl = curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-$contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$finalUrl = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+$contentType = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
 curl_close($ch);
 fclose($fp);
 
+clearstatcache(true, $zipFile);
 if ($httpCode !== 200) {
-    rrmdir($tmpDir);
-    echo json_encode(['success' => false, 'message' => 'Gagal mengunduh pembaruan. HTTP code: ' . $httpCode]);
-    exit;
+    $fail('Gagal mengunduh pembaruan. HTTP code: ' . $httpCode);
+}
+if (!is_file($zipFile) || filesize($zipFile) > 100 * 1024 * 1024) {
+    $fail('Ukuran file pembaruan tidak valid.');
 }
 
-// Verifikasi URL final berasal dari GitHub
-if (strpos($finalUrl, 'github.com') === false && strpos($finalUrl, 'githubusercontent.com') === false) {
-    rrmdir($tmpDir);
-    echo json_encode(['success' => false, 'message' => 'Sumber file tidak valid.']);
-    exit;
+// Verifikasi URL final berasal dari host GitHub yang tepat (cegah github.com.evil.tld)
+$finalHost = strtolower((string) parse_url($finalUrl, PHP_URL_HOST));
+$allowedHosts = ['github.com', 'www.github.com', 'codeload.github.com', 'objects.githubusercontent.com', 'github-releases.githubusercontent.com'];
+if (!in_array($finalHost, $allowedHosts, true)) {
+    $fail('Sumber file tidak valid.');
 }
 
 // Verifikasi content-type adalah ZIP
-if (strpos($contentType, 'zip') === false && strpos($contentType, 'octet-stream') === false) {
-    rrmdir($tmpDir);
-    echo json_encode(['success' => false, 'message' => 'Format file tidak valid.']);
-    exit;
+if (stripos($contentType, 'zip') === false && stripos($contentType, 'octet-stream') === false) {
+    $fail('Format file tidak valid.');
 }
 
-// Extract ZIP
+if (!class_exists('ZipArchive')) {
+    $fail('Ekstensi ZIP tidak tersedia di server.');
+}
+
 $zip = new ZipArchive;
 if ($zip->open($zipFile) !== true) {
-    rrmdir($tmpDir);
-    echo json_encode(['success' => false, 'message' => 'Gagal membuka file ZIP.']);
-    exit;
+    $fail('Gagal membuka file ZIP.');
 }
-$zip->extractTo($tmpDir);
+
+// Cari manifest di dalam ZIP (root prefix GitHub: buper-main/)
+$manifestEntry = null;
+for ($i = 0; $i < $zip->numFiles; $i++) {
+    $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+    if (substr($name, -strlen('update_manifest.json')) === 'update_manifest.json') {
+        $manifestEntry = $name;
+        break;
+    }
+}
+if ($manifestEntry === null) {
+    $zip->close();
+    $fail('Manifest update tidak ditemukan. Push ulang dengan manifest yang ditandatangani.');
+}
+
+$prefix = substr($manifestEntry, 0, -strlen('update_manifest.json'));
+if (!preg_match('#^[^/]+/$#', $prefix)) {
+    $zip->close();
+    $fail('Struktur ZIP tidak valid.');
+}
+
+$manifestRaw = $zip->getFromName($manifestEntry);
+$signatureRaw = trim((string) $zip->getFromName($prefix . 'update_manifest.sig'));
+if ($manifestRaw === false || $signatureRaw === '') {
+    $zip->close();
+    $fail('Manifest atau signature tidak ditemukan.');
+}
+
+if (!updateVerifyManifest($manifestRaw, $signatureRaw, $secret)) {
+    $zip->close();
+    $fail('Signature update tidak valid. Update ditolak.');
+}
+
+$manifest = json_decode($manifestRaw, true);
+if (!is_array($manifest) || (int) ($manifest['format'] ?? 0) !== 1 || empty($manifest['files']) || !is_array($manifest['files'])) {
+    $zip->close();
+    $fail('Isi manifest tidak valid.');
+}
+if (strlen($manifestRaw) > 5 * 1024 * 1024 || count($manifest['files']) > 5000) {
+    $zip->close();
+    $fail('Manifest terlalu besar.');
+}
+if (!hash_equals($manifestRaw, updateManifestJson($manifest))) {
+    $zip->close();
+    $fail('Manifest tidak kanonik.');
+}
+
+$createdTs = strtotime((string) ($manifest['created_at'] ?? ''));
+if (!$createdTs) {
+    $zip->close();
+    $fail('Waktu manifest tidak valid.');
+}
+$lastCreated = getPengaturan($conn, 'update_manifest_created_at');
+if ($lastCreated !== '') {
+    $lastTs = strtotime($lastCreated);
+    if ($lastTs !== false && $createdTs <= $lastTs) {
+        $zip->close();
+        $fail('Manifest lebih lama atau sama dengan update terakhir. Update ditolak.');
+    }
+}
+
+// Verifikasi isi setiap file sebelum menyentuh webroot
+$verifiedDir = $tmpDir . '/verified';
+if (!mkdir($verifiedDir, 0755, true)) {
+    $zip->close();
+    $fail('Gagal membuat direktori verifikasi.');
+}
+
+$verifyError = null;
+if (!updateVerifyZipFiles($zip, $prefix, $manifest, $verifiedDir, $verifyError)) {
+    $zip->close();
+    $fail($verifyError ?: 'Verifikasi file gagal.');
+}
 $zip->close();
 
-if (!is_dir($extractDir)) {
-    rrmdir($tmpDir);
-    echo json_encode(['success' => false, 'message' => 'Direktori ekstraksi tidak ditemukan.']);
-    exit;
+// Backup di luar webroot (system temp) supaya bisa dipakai rollback manual
+$backupBase = rtrim(sys_get_temp_dir(), '/\\');
+$backupDir = $backupBase . '/buper_update_backup_' . gmdate('Ymd_His') . '_' . bin2hex(random_bytes(4));
+if (!is_dir($backupBase) || !mkdir($backupDir, 0700, true)) {
+    $fail('Gagal membuat backup. Update dibatalkan agar aman.');
 }
 
-// Verifikasi struktur dasar repo: harus ada index.php, config/, dashboard/
-$requiredFiles = ['index.php', 'config/koneksi.php', 'config/functions.php', 'dashboard/index.php'];
-foreach ($requiredFiles as $rf) {
-    if (!file_exists($extractDir . '/' . $rf)) {
-        rrmdir($tmpDir);
-        echo json_encode(['success' => false, 'message' => 'Pembaruan tidak valid: ' . $rf . ' tidak ditemukan.']);
-        exit;
+// Hapus backup lama kita sendiri (lebih dari 30 hari).
+foreach ((array) glob($backupBase . '/buper_update_backup_*', GLOB_ONLYDIR) as $oldDir) {
+    $mtime = @filemtime($oldDir);
+    if ($mtime !== false && $mtime < time() - 30 * 86400) {
+        rrmdir($oldDir);
     }
 }
 
-// Scan file PHP untuk fungsi berbahaya
-$dangerous = scanForDangerousFunctions($extractDir);
-if (!empty($dangerous)) {
-    rrmdir($tmpDir);
-    echo json_encode(['success' => false, 'message' => 'Update ditolak: ditemukan kode mencurigakan di file: ' . implode(', ', array_slice($dangerous, 0, 5))]);
-    exit;
+$createdFiles = [];
+foreach ($manifest['files'] as $rel => $expectedHash) {
+    $dst = __DIR__ . '/' . $rel;
+    if (is_file($dst)) {
+        $b = $backupDir . '/' . $rel;
+        $bd = dirname($b);
+        if (!is_dir($bd)) mkdir($bd, 0755, true);
+        if (!copy($dst, $b)) {
+            $fail('Gagal membuat backup: ' . $rel);
+        }
+    } else {
+        $createdFiles[] = $rel;
+    }
 }
 
-// Daftar file/direktori yang tidak boleh ditimpa
-$exclude = [
-    'config/koneksi.php',
-    'config/functions.php',
-    '.htaccess',
-    'deploy.bat',
-    'buper_backup.zip',
-    'tmp_update',
-];
+$rollback = function () use ($manifest, $backupDir, $createdFiles): void {
+    foreach ($manifest['files'] as $rel => $expectedHash) {
+        $dst = __DIR__ . '/' . $rel;
+        $b = $backupDir . '/' . $rel;
+        if (is_file($b)) {
+            @copy($b, $dst);
+        } elseif (in_array($rel, $createdFiles, true)) {
+            @unlink($dst);
+        }
+    }
+};
 
-// Copy file dari extractDir ke root project
-$copied = copyDir($extractDir, __DIR__, $exclude);
+$copied = 0;
+foreach ($manifest['files'] as $rel => $expectedHash) {
+    $src = $verifiedDir . '/' . $rel;
+    $dst = __DIR__ . '/' . $rel;
+    $dstDir = dirname($dst);
+    if (!is_dir($dstDir) && !mkdir($dstDir, 0755, true)) {
+        $rollback();
+        $fail('Gagal membuat direktori tujuan: ' . $rel);
+    }
+    if (!copy($src, $dst)) {
+        $rollback();
+        $fail('Gagal menyalin file: ' . $rel);
+    }
+    $copied++;
+}
 
-// Bersihkan temporary
-rrmdir($tmpDir);
-
-// Catat aktivitas + IP
-$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-catatAktivitas($conn, "Memperbarui sistem dari server pusat (IP: {$ip})", "update");
-
-// Simpan timestamp rate limit
-$_SESSION['last_update_sistem'] = time();
-
+// Simpan status update
 $versiLama = getPengaturan($conn, 'versi');
 $parts = explode('.', $versiLama ?: '1.0');
-$parts[count($parts)-1] = (int) ($parts[count($parts)-1]) + 1;
+$parts[count($parts) - 1] = (int) ($parts[count($parts) - 1]) + 1;
 $versiBaru = implode('.', $parts);
-mysqli_query($conn, "UPDATE pengaturan SET nilai='$versiBaru' WHERE nama_pengaturan='versi'");
 
-echo json_encode(['success' => true, 'message' => "Sistem berhasil diperbarui ke v{$versiBaru}! ({$copied} file diupdate)"]);
-
-// Helper functions
-function copyDir($src, $dst, $exclude = []) {
-    $count = 0;
-    $dir = opendir($src);
-    if (!$dir) return $count;
-
-    // Buat direktori di dst jika belum ada
-    if (!is_dir($dst)) {
-        mkdir($dst, 0755, true);
-    }
-
-    while (false !== ($file = readdir($dir))) {
-        if ($file === '.' || $file === '..') continue;
-
-        $srcPath = $src . '/' . $file;
-        $dstPath = $dst . '/' . $file;
-
-        // Relative path untuk pengecekan exclude
-        $relPath = str_replace(__DIR__ . '/', '', $dstPath);
-
-        // Cek exclude
-        $excluded = false;
-        foreach ($exclude as $e) {
-            if ($relPath === $e || strpos($relPath, $e . '/') === 0) {
-                $excluded = true;
-                break;
-            }
-        }
-        if ($excluded) continue;
-
-        if (is_dir($srcPath)) {
-            $count += copyDir($srcPath, $dstPath, $exclude);
-        } else {
-            copy($srcPath, $dstPath);
-            $count++;
-        }
-    }
-    closedir($dir);
-    return $count;
+$stmtVersi = mysqli_prepare($conn, "INSERT INTO pengaturan (nama_pengaturan, nilai) VALUES ('versi', ?) ON DUPLICATE KEY UPDATE nilai=VALUES(nilai)");
+if ($stmtVersi) {
+    mysqli_stmt_bind_param($stmtVersi, 's', $versiBaru);
+    mysqli_stmt_execute($stmtVersi);
+    mysqli_stmt_close($stmtVersi);
 }
 
-function rrmdir($dir) {
+$stmtMeta = mysqli_prepare($conn, "INSERT INTO pengaturan (nama_pengaturan, nilai) VALUES ('update_manifest_created_at', ?) ON DUPLICATE KEY UPDATE nilai=VALUES(nilai)");
+if ($stmtMeta) {
+    $createdAt = (string) $manifest['created_at'];
+    mysqli_stmt_bind_param($stmtMeta, 's', $createdAt);
+    mysqli_stmt_execute($stmtMeta);
+    mysqli_stmt_close($stmtMeta);
+}
+
+rrmdir($tmpDir);
+
+// Segarkan cache agar file baru langsung dipakai.
+if (function_exists('opcache_reset')) {
+    @opcache_reset();
+}
+clearstatcache(true);
+
+$ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+catatAktivitas($conn, "Memperbarui sistem dari server pusat (IP: {$ip}, manifest: {$manifest['created_at']}, backup: " . basename($backupDir) . ")", 'update');
+$_SESSION['last_update_sistem'] = time();
+
+echo json_encode([
+    'success' => true,
+    'message' => "Sistem berhasil diperbarui ke v{$versiBaru}! ({$copied} file diupdate). Backup: " . basename($backupDir),
+], JSON_UNESCAPED_UNICODE);
+
+// ============================================================
+// Helper
+// ============================================================
+function rrmdir($dir): void
+{
     if (!is_dir($dir)) return;
     $items = scandir($dir);
+    if (!is_array($items)) return;
     foreach ($items as $item) {
         if ($item === '.' || $item === '..') continue;
         $path = $dir . '/' . $item;
         if (is_dir($path)) {
             rrmdir($path);
         } else {
-            unlink($path);
+            @unlink($path);
         }
     }
-    rmdir($dir);
-}
-
-function scanForDangerousFunctions($dir) {
-    $danger = ['eval', 'exec', 'system', 'passthru', 'shell_exec', 'popen', 'proc_open', 'assert', 'create_function', 'phpinfo'];
-    $found = [];
-    $items = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
-    foreach ($items as $item) {
-        if ($item->isFile() && $item->getExtension() === 'php') {
-            $content = file_get_contents($item->getPathname());
-            foreach ($danger as $func) {
-                if (preg_match('/\b' . $func . '\s*\(/i', $content)) {
-                    $relPath = str_replace($dir . '/', '', $item->getPathname());
-                    if (!in_array($relPath, $found)) $found[] = $relPath;
-                }
-            }
-        }
-    }
-    return $found;
+    @rmdir($dir);
 }

@@ -18,6 +18,7 @@ if ($action === 'add') {
         jsonResponse(false, 'Username, nama lengkap, dan password harus diisi.');
     }
     if (!in_array($role, ['admin', 'pengelola'])) jsonResponse(false, 'Role tidak valid.');
+    if (strlen($password) < 8) jsonResponse(false, 'Password minimal 8 karakter.');
 
     $check = mysqli_query($conn, "SELECT id FROM users WHERE username = '$username' LIMIT 1");
     if (mysqli_num_rows($check) > 0) jsonResponse(false, 'Username sudah digunakan.');
@@ -33,9 +34,9 @@ if ($action === 'add') {
         catatAktivitas($conn, "Menambahkan user: {$username}", "tambah");
         jsonResponse(true, 'User berhasil ditambahkan.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('users query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'edit') {
     $id           = (int) ($_POST['id'] ?? 0);
@@ -53,6 +54,7 @@ if ($action === 'add') {
     if (mysqli_num_rows($check) > 0) jsonResponse(false, 'Username sudah digunakan.');
 
     if (!empty($password)) {
+        if (strlen($password) < 8) jsonResponse(false, 'Password minimal 8 karakter.');
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = mysqli_prepare($conn, "UPDATE users SET username=?, password=?, nama_lengkap=?, role=? WHERE id=?");
         if (!$stmt) jsonResponse(false, 'Gagal menyiapkan query.');
@@ -65,12 +67,15 @@ if ($action === 'add') {
 
     if (mysqli_stmt_execute($stmt)) {
         mysqli_stmt_close($stmt);
+        if ($id === (int) ($_SESSION['user_id'] ?? 0) && !empty($password)) {
+            unset($_SESSION['password_is_default']);
+        }
         catatAktivitas($conn, "Mengedit user: {$username}", "edit");
         jsonResponse(true, 'User berhasil diperbarui.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('users query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'delete') {
     $id = (int) ($_POST['id'] ?? 0);
@@ -86,7 +91,8 @@ if ($action === 'add') {
         jsonResponse(true, 'User berhasil dihapus.');
     } else {
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . mysqli_error($conn));
+        error_log('users query failed: ' . mysqli_error($conn));
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } else {
     jsonResponse(false, 'Aksi tidak dikenal.');

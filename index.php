@@ -226,7 +226,7 @@ $animasi = getLandingAnimasi($conn);
             <?= e($profil['nama_buper'] ?? 'Bumi Perkemahan Kwartir Cabang Jepara') ?>
         </h1>
         <p class="text-lg text-white max-w-3xl mx-auto mb-8 leading-relaxed drop-shadow"<?= landingAnimAttr($animasi, 1) ?>>
-            <?= strip_tags($profil['deskripsi'] ?? 'Tempat perkemahan terbaik di Jepara untuk kegiatan Pramuka dan rekreasi alam.') ?>
+            <?= e(strip_tags($profil['deskripsi'] ?? 'Tempat perkemahan terbaik di Jepara untuk kegiatan Pramuka dan rekreasi alam.')) ?>
         </p>
         <div class="flex flex-wrap justify-center gap-4"<?= landingAnimAttr($animasi, 2) ?>>
             <a href="landing/fasilitas.php" class="btn-anim px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg shadow-lg transition-colors">Lihat Fasilitas</a>
@@ -432,6 +432,8 @@ $animasi = getLandingAnimasi($conn);
         </div>
     </div>
 </footer>
+
+<?php include __DIR__ . '/landing/whatsapp_float.php'; ?>
 
 <!-- Back to Top -->
 <button onclick="window.scrollTo({top:0,behavior:'smooth'})" id="backToTop" class="btn-anim fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-purple-700 text-white shadow-lg hover:bg-purple-600 transition-opacity opacity-0 invisible flex items-center justify-center" style="transition: opacity 0.3s, visibility 0.3s, transform 0.25s, box-shadow 0.25s">

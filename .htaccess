@@ -16,7 +16,7 @@ RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.php -f
 RewriteRule ^(.+)$ $1.php [L]
 
 # Protect sensitive files
-<FilesMatch "^(koneksi\.php|functions\.php|install\.php|reset_password\.php)$">
+<FilesMatch "^(koneksi\.php|functions\.php|install\.php|reset_password\.php|update_secret\.php|update_lib\.php|make_update_manifest\.php|update_manifest\.json|update_manifest\.sig)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -29,13 +29,27 @@ RewriteRule ^(.+)$ $1.php [L]
 RewriteRule ^tmp_update(/|$) - [F,L]
 
 # Block backup archives, git metadata, SQL dumps in webroot
-RewriteRule ^(.*\.(zip|bak|old|sql|log|env|ini)|buper_backup\.zip)$ - [F,L]
+RewriteRule ^(.*\.(zip|bak|old|sql|log|env|ini|bat|cmd|ps1|sh)|buper_backup\.zip)$ - [F,L]
 RewriteRule ^(\.git|sql|tmp_update)(/|$) - [F,L]
 
 Options -Indexes
 ServerSignature Off
 
-<FilesMatch "\.(sql|log|env|ini)$">
+# Security headers dasar (abaikan jika mod_headers tidak tersedia)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set X-Permitted-Cross-Domain-Policies "none"
+    Header unset X-Powered-By
+</IfModule>
+
+# Blokir akses langsung ke folder internal
+RewriteRule ^(config|sql|tmp_update|tools)(/|$) - [F,L]
+RewriteRule ^(vendor|node_modules)(/|$) - [F,L]
+
+<FilesMatch "\.(sql|log|env|ini|bat|cmd|ps1|sh)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -45,4 +59,12 @@ ServerSignature Off
 </FilesMatch>
 <FilesMatch "^\.ht">
     Require all denied
+</FilesMatch>
+<FilesMatch "^(composer\.(json|lock)|package(-lock)?\.json|yarn\.lock|\.env.*|\.git.*)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
 </FilesMatch>

@@ -34,9 +34,9 @@ if ($action === 'add') {
         catatAktivitas($conn, "Menambahkan fasilitas: {$nama_fasilitas}", "tambah");
         jsonResponse(true, 'Fasilitas berhasil ditambahkan.', ['insert_id' => $insertedId]);
     } else {
-        $err = mysqli_error($conn);
+        error_log('fasilitas query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'edit') {
     $id             = (int) ($_POST['id'] ?? 0);
@@ -54,9 +54,7 @@ if ($action === 'add') {
         if ($err) jsonResponse(false, $err);
         $gambar = saveUploadedImage($_FILES['gambar'], 'fasilitas');
         if (!$gambar) jsonResponse(false, 'Gagal menyimpan gambar.');
-        if (!empty($gambar_lama) && file_exists(__DIR__ . '/../' . $gambar_lama)) {
-            @unlink(__DIR__ . '/../' . $gambar_lama);
-        }
+        deleteUploadedFile($gambar_lama);
     }
 
     $stmt = mysqli_prepare($conn, "UPDATE fasilitas SET nama_fasilitas=?, deskripsi=?, icon=?, gambar=?, status=? WHERE id=?");
@@ -68,9 +66,9 @@ if ($action === 'add') {
         catatAktivitas($conn, "Mengedit fasilitas: {$nama_fasilitas}", "edit");
         jsonResponse(true, 'Fasilitas berhasil diperbarui.');
     } else {
-        $err = mysqli_error($conn);
+        error_log('fasilitas query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'delete') {
     $id = (int) ($_POST['id'] ?? 0);
@@ -88,15 +86,14 @@ if ($action === 'add') {
     mysqli_stmt_bind_param($stmt, 'i', $id);
 
     if (mysqli_stmt_execute($stmt)) {
-        if ($row && !empty($row['gambar']) && file_exists(__DIR__ . '/../' . $row['gambar'])) {
-            @unlink(__DIR__ . '/../' . $row['gambar']);
-        }
+        if ($row) deleteUploadedFile($row['gambar'] ?? null);
         mysqli_stmt_close($stmt);
         catatAktivitas($conn, "Menghapus fasilitas #{$id}", "hapus");
         jsonResponse(true, 'Fasilitas berhasil dihapus.');
     } else {
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . mysqli_error($conn));
+        error_log('fasilitas query failed: ' . mysqli_error($conn));
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } else {
     jsonResponse(false, 'Aksi tidak dikenal.');

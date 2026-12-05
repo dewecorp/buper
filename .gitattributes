@@ -1,0 +1,3 @@
+# Jangan normalisasi line ending. Manifest update menghitung hash byte persis
+# dari working tree; GitHub archive harus berisi byte yang sama.
+* -text

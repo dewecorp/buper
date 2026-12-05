@@ -114,14 +114,14 @@ while ($row = mysqli_fetch_assoc($q)) $daftar[] = $row;
                             elseif ($row['status'] === 'ditolak') $statusClass = 'bg-red-100 text-red-700';
                             elseif ($row['status'] === 'selesai') $statusClass = 'bg-blue-100 text-blue-700';
                             ?>
-                            <button onclick="editStatus(<?= e($row['id']) ?>, '<?= e($row['status']) ?>', '<?= e($row['catatan_admin'] ?? '') ?>')" class="px-2.5 py-1 text-xs font-semibold rounded-full <?= $statusClass ?> hover:opacity-80 transition inline-flex items-center gap-1 cursor-pointer" title="Ubah status">
+                            <button data-id="<?= (int) $row['id'] ?>" data-status="<?= e($row['status']) ?>" data-catatan="<?= e($row['catatan_admin'] ?? '') ?>" onclick="editStatus(this.dataset.id, this.dataset.status, this.dataset.catatan)" class="px-2.5 py-1 text-xs font-semibold rounded-full <?= $statusClass ?> hover:opacity-80 transition inline-flex items-center gap-1 cursor-pointer" title="Ubah status">
                                 <span><?= e(ucfirst($row['status'])) ?></span>
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                             </button>
                         </td>
                         <td class="py-3 px-4 text-center">
                             <div class="flex items-center justify-center gap-1">
-                                <button onclick="editStatus(<?= e($row['id']) ?>, '<?= e($row['status']) ?>', '<?= e($row['catatan_admin'] ?? '') ?>')" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition" title="Ubah Status">
+                                <button data-id="<?= (int) $row['id'] ?>" data-status="<?= e($row['status']) ?>" data-catatan="<?= e($row['catatan_admin'] ?? '') ?>" onclick="editStatus(this.dataset.id, this.dataset.status, this.dataset.catatan)" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition" title="Ubah Status">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                                 </button>
                                 <?php if ($row['status'] === 'pending'): ?>

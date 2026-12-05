@@ -1,2 +1,4 @@
 buper_backup.zip
 deploy.bat
+config/update_secret.php
+tmp_update/

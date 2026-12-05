@@ -132,8 +132,15 @@ main { overflow-y: visible !important; }
 
 <div id="sidebarOverlay" class="fixed inset-0 z-20 bg-black/50 hidden md:hidden" onclick="toggleSidebar()"></div>
 <div class="flex flex-1 flex-col min-w-0">
+<?php if (!empty($_SESSION['password_is_default'])): ?>
+    <div class="bg-red-600 text-white text-sm px-4 py-2 flex items-center justify-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        <span>Anda masih memakai password default. <a href="ubah_password.php" class="underline font-semibold">Ubah password sekarang</a>.</span>
+    </div>
+<?php endif; ?>
 
 <script>
+const CSRF_TOKEN = '<?= e(generateCSRFToken()) ?>';
 function updateClock() {
     const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
     const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -202,11 +209,11 @@ function loadNotifikasi() {
         });
 }
 function bukaNotif(id, idIzin) {
-    fetch('../ajax/notifikasi.php', { method: 'POST', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: 'action=read&id=' + id })
+    fetch('../ajax/notifikasi.php', { method: 'POST', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: 'action=read&id=' + encodeURIComponent(id) + '&csrf_token=' + encodeURIComponent(CSRF_TOKEN) })
         .then(() => { window.location.href = 'izin_penggunaan.php'; });
 }
 function markAllRead() {
-    fetch('../ajax/notifikasi.php', { method: 'POST', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: 'action=read_all' })
+    fetch('../ajax/notifikasi.php', { method: 'POST', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: 'action=read_all&csrf_token=' + encodeURIComponent(CSRF_TOKEN) })
         .then(() => {
             document.getElementById('notifBadge').classList.add('hidden');
             document.querySelectorAll('#notifList > div').forEach(el => { el.classList.remove('bg-purple-50'); el.querySelector('p:first-child')?.classList.remove('font-bold'); el.querySelector('p:first-child')?.classList.add('font-normal'); });

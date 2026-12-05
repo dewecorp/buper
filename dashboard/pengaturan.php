@@ -160,7 +160,8 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
                         <?php if ($s['nama_pengaturan'] === 'lokasi_map'): ?>
                             <textarea name="settings[<?= e($s['nama_pengaturan']) ?>]" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none font-mono text-xs"><?= e($s['nilai']) ?></textarea>
                         <?php else: ?>
-                            <input type="text" name="settings[<?= e($s['nama_pengaturan']) ?>]" value="<?= e($s['nilai']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <?php $isSecret = $s['nama_pengaturan'] === 'wa_api_key'; ?>
+                            <input type="<?= $isSecret ? 'password' : 'text' ?>" name="settings[<?= e($s['nama_pengaturan']) ?>]" value="<?= $isSecret ? '' : e($s['nilai']) ?>" placeholder="<?= $isSecret && $s['nilai'] !== '' ? 'Tersimpan — kosongkan untuk mempertahankan' : '' ?>" autocomplete="off" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

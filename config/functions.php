@@ -334,7 +334,13 @@ function validateImage(array $file, int $maxSize = 10485760): ?string
  */
 function saveUploadedImage(array $file, string $prefix = 'img'): ?string
 {
-    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+        return null;
+    }
+    // Prefix hanya boleh huruf/angka/underscore agar tidak bisa dipakai path traversal.
+    $prefix = preg_replace('/[^a-z0-9_]/i', '', $prefix);
+    if ($prefix === '') $prefix = 'img';
     $name = $prefix . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
     $dest = __DIR__ . '/../uploads/' . $name;
     if (move_uploaded_file($file['tmp_name'], $dest)) {
@@ -344,11 +350,113 @@ function saveUploadedImage(array $file, string $prefix = 'img'): ?string
 }
 
 /**
+ * Hapus file upload dengan aman: hanya boleh di dalam folder uploads/.
+ */
+function deleteUploadedFile(?string $path): void
+{
+    if (empty($path)) return;
+    $base = realpath(__DIR__ . '/../uploads');
+    $real = realpath(__DIR__ . '/../' . $path);
+    if ($base && $real && strpos($real, $base . DIRECTORY_SEPARATOR) === 0 && is_file($real)) {
+        @unlink($real);
+    }
+}
+
+/**
+ * Ambil IP client (tanpa mempercayai header proxy yang bisa dipalsukan).
+ */
+function clientIp(): string
+{
+    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), 0, 45);
+}
+
+/**
+ * Pastikan tabel rate_limits tersedia (dibuat otomatis jika belum ada).
+ */
+function ensureRateLimitTable($conn): bool
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    $ok = (bool) mysqli_query($conn, "CREATE TABLE IF NOT EXISTS rate_limits (
+        rate_key VARCHAR(64) NOT NULL PRIMARY KEY,
+        hits INT UNSIGNED NOT NULL DEFAULT 0,
+        expires_at DATETIME NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    return $ok;
+}
+
+/**
+ * Cek & catat satu percobaan untuk sebuah kunci (mis. login:<ip>:<user>).
+ * Mengembalikan ['allowed'=>bool, 'retry'=>detik].
+ */
+function rateLimitHit($conn, string $key, int $max = 5, int $windowSeconds = 900): array
+{
+    if (!ensureRateLimitTable($conn)) {
+        return ['allowed' => true, 'retry' => 0];
+    }
+    $hash = hash('sha256', $key);
+
+    $stmt = mysqli_prepare($conn, "SELECT hits, UNIX_TIMESTAMP(expires_at) AS exp FROM rate_limits WHERE rate_key=? LIMIT 1");
+    if (!$stmt) return ['allowed' => true, 'retry' => 0];
+    mysqli_stmt_bind_param($stmt, 's', $hash);
+    mysqli_stmt_execute($stmt);
+    $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+
+    if (!$row || (int) $row['exp'] <= time()) {
+        $stmt = mysqli_prepare($conn, "INSERT INTO rate_limits (rate_key, hits, expires_at) VALUES (?, 1, DATE_ADD(NOW(), INTERVAL ? SECOND)) ON DUPLICATE KEY UPDATE hits=1, expires_at=VALUES(expires_at)");
+        if ($stmt) {
+            mysqli_stmt_bind_param($stmt, 'si', $hash, $windowSeconds);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
+        }
+        return ['allowed' => true, 'retry' => 0];
+    }
+
+    if ((int) $row['hits'] >= $max) {
+        return ['allowed' => false, 'retry' => max(1, (int) $row['exp'] - time())];
+    }
+
+    $stmt = mysqli_prepare($conn, "UPDATE rate_limits SET hits=hits+1 WHERE rate_key=?");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 's', $hash);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+    }
+    return ['allowed' => true, 'retry' => 0];
+}
+
+/**
+ * Hapus kunci rate limit (mis. setelah login sukses).
+ */
+function rateLimitClear($conn, string $key): void
+{
+    if (!ensureRateLimitTable($conn)) return;
+    $hash = hash('sha256', $key);
+    $stmt = mysqli_prepare($conn, "DELETE FROM rate_limits WHERE rate_key=?");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 's', $hash);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+    }
+}
+
+/**
  * Cek session timeout (2 jam idle), kirim JSON jika expired
  */
 function cekSessionTimeout() {
-    $timeout = 7200;
+    $timeout = 7200;          // idle 2 jam
+    $absoluteLifetime = 43200; // maksimal sesi 12 jam sejak login
+    $expired = false;
+
     if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > $timeout)) {
+        $expired = true;
+    }
+    if (isset($_SESSION['login_at']) && (time() - (int) $_SESSION['login_at'] > $absoluteLifetime)) {
+        $expired = true;
+    }
+
+    if ($expired) {
         session_unset();
         session_destroy();
         header('Content-Type: application/json');

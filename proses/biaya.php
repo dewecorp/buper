@@ -49,9 +49,9 @@ if ($action === 'add' || $action === 'edit') {
         catatAktivitas($conn, ($isEdit ? 'Mengedit' : 'Menambahkan') . " biaya: {$nama_biaya}", $isEdit ? 'edit' : 'tambah');
         jsonResponse(true, $msg);
     } else {
-        $err = mysqli_error($conn);
+        error_log('biaya query failed: ' . mysqli_error($conn));
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . $err);
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } elseif ($action === 'delete') {
     $id = (int) ($_POST['id'] ?? 0);
@@ -65,7 +65,8 @@ if ($action === 'add' || $action === 'edit') {
         jsonResponse(true, 'Biaya berhasil dihapus.');
     } else {
         mysqli_stmt_close($stmt);
-        jsonResponse(false, 'Gagal: ' . mysqli_error($conn));
+        error_log('biaya query failed: ' . mysqli_error($conn));
+        jsonResponse(false, 'Terjadi kesalahan sistem.');
     }
 } else {
     jsonResponse(false, 'Aksi tidak dikenal.');
