@@ -47,20 +47,24 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
     <div class="flex justify-between items-center mb-6">
         <div>
             <h1 class="text-2xl font-semibold text-gray-800">Data Pengaturan</h1>
-            <p class="text-sm text-gray-500">Kelola pengaturan umum Buper.</p>
+            <p class="text-sm text-gray-500">Kelola pengaturan website Buper.</p>
         </div>
         <button onclick="saveSettings()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg shadow hover:bg-emerald-700 transition-colors">
             Simpan Semua
         </button>
     </div>
 
-    <div class="bg-white rounded-lg shadow p-6 border border-gray-200">
-        <form id="pengaturanForm" enctype="multipart/form-data">
-            <input type="hidden" name="action" value="edit">
-            <input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>">
+    <form id="pengaturanForm" enctype="multipart/form-data">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>">
+
+        <!-- Section: Logo Website -->
+        <div class="bg-white rounded-lg shadow p-6 border border-gray-200 mb-6">
+            <h3 class="text-sm font-semibold text-gray-800 mb-1">Logo Website</h3>
+            <p class="text-xs text-gray-500 mb-4">Upload logo utama website, logo gerakan pramuka, dan logo WOSM.</p>
 
             <!-- Upload Logo Website -->
-            <div class="mb-6 pb-6 border-b border-gray-200">
+            <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Logo Website</label>
                 <div class="flex items-center gap-6">
                     <div id="logoPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
@@ -78,7 +82,7 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
             </div>
 
             <!-- Upload Logo Pramuka -->
-            <div class="mb-6 pb-6 border-b border-gray-200">
+            <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Logo Pramuka (Gerakan Pramuka)</label>
                 <div class="flex items-center gap-6">
                     <div id="logoPramukaPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
@@ -96,7 +100,7 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
             </div>
 
             <!-- Upload Logo WOSM -->
-            <div class="mb-6 pb-6 border-b border-gray-200">
+            <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Logo WOSM</label>
                 <div class="flex items-center gap-6">
                     <div id="logoWosmPreview" class="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
@@ -112,79 +116,79 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
                     </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Animasi Landing -->
-            <div class="mb-6 pb-6 border-b border-gray-200">
-                <h3 class="text-sm font-semibold text-gray-800">Animasi Landing</h3>
-                <p class="text-xs text-gray-500 mb-4">Atur efek animasi pada setiap section di halaman utama website.</p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Status Animasi</label>
-                        <select name="settings[animasi_aktif]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                            <option value="1" <?= $anim['animasi_aktif'] === '1' ? 'selected' : '' ?>>Aktif</option>
-                            <option value="0" <?= $anim['animasi_aktif'] === '0' ? 'selected' : '' ?>>Nonaktif</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Animasi</label>
-                        <select name="settings[animasi_tipe]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                            <?php foreach ($tipeAnimasi as $val => $label): ?>
-                            <option value="<?= e($val) ?>" <?= $anim['animasi_tipe'] === $val ? 'selected' : '' ?>><?= e($label) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Durasi (ms)</label>
-                        <input type="number" min="200" max="3000" step="50" name="settings[animasi_durasi]" value="<?= e($anim['animasi_durasi']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Jeda Antar Elemen (ms)</label>
-                        <input type="number" min="0" max="1000" step="50" name="settings[animasi_delay]" value="<?= e($anim['animasi_delay']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Putar Ulang Saat Scroll</label>
-                        <select name="settings[animasi_sekali]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                            <option value="1" <?= $anim['animasi_sekali'] === '1' ? 'selected' : '' ?>>Tidak (animasi sekali)</option>
-                            <option value="0" <?= $anim['animasi_sekali'] === '0' ? 'selected' : '' ?>>Ya (setiap masuk layar)</option>
-                        </select>
-                    </div>
+        <?php
+        $sectionTeks = [
+            'Pengaturan Umum' => ['nama_website', 'tagline', 'jam_buka', 'kapasitas_max', 'email_admin', 'telepon_admin', 'alamat_buper', 'tentangSingkat', 'wa_api_key'],
+            'Informasi & Kontak Kwarcab' => ['ketua_kwarcab', 'alamat_kwarcab', 'telp_kwarcab', 'website_kwarcab', 'email_kwarcab', 'wa_pengelola'],
+            'Lokasi' => ['lokasi_map'],
+            'Teks Halaman Izin' => ['izin_judul', 'izin_subjudul', 'izin_informasi'],
+        ];
+        ?>
+        <?php foreach ($sectionTeks as $sectionNama => $sectionKeys): ?>
+            <?php $sectionRows = array_values(array_filter($settings, fn($s) => in_array($s['nama_pengaturan'], $sectionKeys, true))); ?>
+            <?php if (empty($sectionRows)) continue; ?>
+            <div class="bg-white rounded-lg shadow p-6 border border-gray-200 mb-6">
+                <h3 class="text-sm font-semibold text-gray-800 mb-1"><?= e($sectionNama) ?></h3>
+                <p class="text-xs text-gray-500 mb-4">Atur data pada kategori ini.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <?php foreach ($sectionRows as $s): ?>
+                        <div class="<?= in_array($s['nama_pengaturan'], ['lokasi_map', 'izin_informasi'], true) ? 'md:col-span-2' : '' ?>">
+                            <label class="block text-sm font-medium text-gray-700 mb-1"><?= e($s['keterangan'] ?? $s['nama_pengaturan']) ?></label>
+                            <?php if ($s['nama_pengaturan'] === 'lokasi_map'): ?>
+                                <textarea name="settings[<?= e($s['nama_pengaturan']) ?>]" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none font-mono text-xs"><?= e($s['nilai']) ?></textarea>
+                            <?php elseif ($s['nama_pengaturan'] === 'izin_informasi'): ?>
+                                <textarea id="editor_izin_informasi" name="settings[izin_informasi]" rows="12" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"><?= safeHtml($s['nilai']) ?></textarea>
+                            <?php else: ?>
+                                <?php $isSecret = $s['nama_pengaturan'] === 'wa_api_key'; ?>
+                                <input type="<?= $isSecret ? 'password' : 'text' ?>" name="settings[<?= e($s['nama_pengaturan']) ?>]" value="<?= $isSecret ? '' : e($s['nilai']) ?>" placeholder="<?= $isSecret && $s['nilai'] !== '' ? 'Tersimpan — kosongkan untuk mempertahankan' : '' ?>" autocomplete="off" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
-                <p class="text-xs text-gray-400 mt-2">Animasi otomatis dinonaktifkan untuk pengunjung yang mengaktifkan pengaturan "kurangi gerakan" di perangkatnya.</p>
             </div>
+        <?php endforeach; ?>
 
-            <?php
-            $sectionTeks = [
-                'Pengaturan Umum' => ['nama_website', 'tagline', 'jam_buka', 'kapasitas_max', 'email_admin', 'telepon_admin', 'alamat_buper', 'tentangSingkat', 'wa_api_key'],
-                'Informasi & Kontak Kwarcab' => ['ketua_kwarcab', 'alamat_kwarcab', 'telp_kwarcab', 'website_kwarcab', 'email_kwarcab', 'wa_pengelola'],
-                'Lokasi' => ['lokasi_map'],
-                'Teks Halaman Izin' => ['izin_judul', 'izin_subjudul', 'izin_informasi'],
-            ];
-            ?>
-            <?php foreach ($sectionTeks as $sectionNama => $sectionKeys): ?>
-                <?php $sectionRows = array_values(array_filter($settings, fn($s) => in_array($s['nama_pengaturan'], $sectionKeys, true))); ?>
-                <?php if (empty($sectionRows)) continue; ?>
-                <div class="bg-white rounded-lg shadow p-6 border border-gray-200 mb-6">
-                    <h3 class="text-sm font-semibold text-gray-800 mb-1"><?= e($sectionNama) ?></h3>
-                    <p class="text-xs text-gray-500 mb-4">Atur data pada kategori ini.</p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <?php foreach ($sectionRows as $s): ?>
-                            <div class="<?= in_array($s['nama_pengaturan'], ['lokasi_map', 'izin_informasi'], true) ? 'md:col-span-2' : '' ?>">
-                                <label class="block text-sm font-medium text-gray-700 mb-1"><?= e($s['keterangan'] ?? $s['nama_pengaturan']) ?></label>
-                                <?php if ($s['nama_pengaturan'] === 'lokasi_map'): ?>
-                                    <textarea name="settings[<?= e($s['nama_pengaturan']) ?>]" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none font-mono text-xs"><?= e($s['nilai']) ?></textarea>
-                                <?php elseif ($s['nama_pengaturan'] === 'izin_informasi'): ?>
-                                    <textarea id="editor_izin_informasi" name="settings[izin_informasi]" rows="12" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"><?= safeHtml($s['nilai']) ?></textarea>
-                                <?php else: ?>
-                                    <?php $isSecret = $s['nama_pengaturan'] === 'wa_api_key'; ?>
-                                    <input type="<?= $isSecret ? 'password' : 'text' ?>" name="settings[<?= e($s['nama_pengaturan']) ?>]" value="<?= $isSecret ? '' : e($s['nilai']) ?>" placeholder="<?= $isSecret && $s['nilai'] !== '' ? 'Tersimpan — kosongkan untuk mempertahankan' : '' ?>" autocomplete="off" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
-                                <?php endif; ?>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
+        <!-- Section: Animasi Landing -->
+        <div class="bg-white rounded-lg shadow p-6 border border-gray-200 mb-6">
+            <h3 class="text-sm font-semibold text-gray-800 mb-1">Animasi Landing</h3>
+            <p class="text-xs text-gray-500 mb-4">Atur efek animasi pada setiap section di halaman utama website.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status Animasi</label>
+                    <select name="settings[animasi_aktif]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                        <option value="1" <?= $anim['animasi_aktif'] === '1' ? 'selected' : '' ?>>Aktif</option>
+                        <option value="0" <?= $anim['animasi_aktif'] === '0' ? 'selected' : '' ?>>Nonaktif</option>
+                    </select>
                 </div>
-            <?php endforeach; ?>
-        </form>
-    </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Tipe Animasi</label>
+                    <select name="settings[animasi_tipe]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                        <?php foreach ($tipeAnimasi as $val => $label): ?>
+                        <option value="<?= e($val) ?>" <?= $anim['animasi_tipe'] === $val ? 'selected' : '' ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Durasi (ms)</label>
+                    <input type="number" min="200" max="3000" step="50" name="settings[animasi_durasi]" value="<?= e($anim['animasi_durasi']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Jeda Antar Elemen (ms)</label>
+                    <input type="number" min="0" max="1000" step="50" name="settings[animasi_delay]" value="<?= e($anim['animasi_delay']) ?>" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Putar Ulang Saat Scroll</label>
+                    <select name="settings[animasi_sekali]" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                        <option value="1" <?= $anim['animasi_sekali'] === '1' ? 'selected' : '' ?>>Tidak (animasi sekali)</option>
+                        <option value="0" <?= $anim['animasi_sekali'] === '0' ? 'selected' : '' ?>>Ya (setiap masuk layar)</option>
+                    </select>
+                </div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">Animasi otomatis dinonaktifkan untuk pengunjung yang mengaktifkan pengaturan "kurangi gerakan" di perangkatnya.</p>
+        </div>
+    </form>
 </main>
 
 <script>
