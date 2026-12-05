@@ -278,7 +278,7 @@ function getTeksIzin($conn): array
             . "<p>Apabila kakak-kakak berminat menggunakan <strong>{$namaWeb}</strong> untuk kegiatan kepramukaan atau kegiatan lainnya, silahkan mengajukan permohonan penggunaan Buper kepada Ketua Kwarcab Jepara. Dengan ketentuan sebagai berikut:</p>"
             . "<ol>"
             . "<li>Isi dengan lengkap form pengajuan di bawah.</li>"
-            . "<li>Unduh template <a href=\"../Form-Ijin-Pemakaian-Buper.docx\" class=\"inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition\">Surat Permohonan Penggunaan Buper</a>.</li>"
+            . "<li>Unduh template <a href=\"../Form-Ijin-Pemakaian-Buper.docx\" class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-sm font-semibold hover:bg-emerald-200 transition\">Surat Permohonan Penggunaan Buper</a>.</li>"
             . "<li>Buat surat permohonan sesuai template.</li>"
             . "<li>Kirimkan surat permohonan dalam form ini.</li>"
             . "<li>Format surat dalam bentuk <strong>PDF</strong>. Ukuran maksimal <strong>2 MB</strong>.</li>"
