@@ -7,9 +7,27 @@ $title = "Data Pengaturan";
 include __DIR__ . '/header.php';
 include __DIR__ . '/sidebar.php';
 
+// Pengaturan teks halaman izin mungkin belum ada di database hosting,
+// karena update sistem hanya menyalin file (tanpa migrasi SQL). Buat otomatis.
+$izinDefault = getTeksIzin($conn);
+$izinRows = [
+    ['izin_judul', $izinDefault['judul'], 'Judul halaman izin penggunaan'],
+    ['izin_subjudul', $izinDefault['subjudul'], 'Subjudul halaman izin penggunaan'],
+    ['izin_informasi', $izinDefault['informasi'], 'Informasi izin penggunaan (salam, pengantar, instruksi)'],
+];
+ensurePengaturanDefaults($conn, $izinRows);
+
 $q = mysqli_query($conn, "SELECT * FROM pengaturan ORDER BY id ASC");
 $settings = [];
 while ($row = mysqli_fetch_assoc($q)) $settings[] = $row;
+
+// Fallback: pastikan field izin tetap tampil walau baris DB gagal dibuat.
+$existingKeys = array_column($settings, 'nama_pengaturan');
+foreach ($izinRows as $row) {
+    if (!in_array($row[0], $existingKeys, true)) {
+        $settings[] = ['nama_pengaturan' => $row[0], 'nilai' => $row[1], 'keterangan' => $row[2]];
+    }
+}
 
 // Cari nilai pengaturan
 $logoVal = $logoPramukaVal = $logoWosmVal = '';

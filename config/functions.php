@@ -155,6 +155,28 @@ function getPengaturan($conn, $key) {
 }
 
 /**
+ * Pastikan baris pengaturan tertentu tersedia.
+ * Dipakai untuk instalasi hasil update sistem (file saja, tanpa migrasi database),
+ * supaya pengaturan baru seperti teks halaman izin tetap muncul & bisa diedit.
+ *
+ * @param array $rows Daftar baris: [nama, nilai, keterangan]
+ */
+function ensurePengaturanDefaults($conn, array $rows): void
+{
+    foreach ($rows as $row) {
+        $nama = trim((string) ($row[0] ?? ''));
+        if ($nama === '') continue;
+        $nilai = (string) ($row[1] ?? '');
+        $keterangan = (string) ($row[2] ?? '');
+        $stmt = mysqli_prepare($conn, "INSERT IGNORE INTO pengaturan (nama_pengaturan, nilai, keterangan) VALUES (?, ?, ?)");
+        if (!$stmt) continue;
+        mysqli_stmt_bind_param($stmt, 'sss', $nama, $nilai, $keterangan);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+    }
+}
+
+/**
  * Konfigurasi animasi section landing (nilai default jika belum diatur).
  */
 function getLandingAnimasi($conn) {
