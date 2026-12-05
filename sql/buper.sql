@@ -201,4 +201,7 @@ INSERT INTO `pengaturan` (`nama_pengaturan`, `nilai`, `keterangan`) VALUES
 ('animasi_tipe', 'fade-up', 'Tipe animasi landing: fade-up, fade-in, slide-left, slide-right, zoom-in'),
 ('animasi_durasi', '700', 'Durasi animasi dalam milidetik (200-3000)'),
 ('animasi_delay', '100', 'Jeda antar elemen dalam milidetik (0-1000)'),
-('animasi_sekali', '1', 'Animasi hanya diputar sekali (1=ya, 0=setiap masuk layar)');
+('animasi_sekali', '1', 'Animasi hanya diputar sekali (1=ya, 0=setiap masuk layar)'),
+('izin_judul', 'Ajukan Izin Penggunaan', 'Judul halaman izin penggunaan'),
+('izin_subjudul', 'Lengkapi formulir permohonan penggunaan Buper Kwarcab Jepara.', 'Subjudul halaman izin penggunaan'),
+('izin_informasi', '<p><strong>Salam Pramuka,</strong></p><p>Apabila kakak-kakak berminat menggunakan <strong>Buper Kwarcab Jepara</strong> untuk kegiatan kepramukaan atau kegiatan lainnya, silahkan mengajukan permohonan penggunaan Buper kepada Ketua Kwarcab Jepara. Dengan ketentuan sebagai berikut:</p><ol><li>Isi dengan lengkap form pengajuan di bawah.</li><li>Unduh template Surat Permohonan Penggunaan Buper.</li><li>Buat surat permohonan sesuai template.</li><li>Kirimkan surat permohonan dalam form ini.</li><li>Format surat dalam bentuk <strong>PDF</strong>. Ukuran maksimal <strong>2 MB</strong>.</li></ol>', 'Informasi izin penggunaan (salam, pengantar, instruksi)');

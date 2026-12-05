@@ -155,10 +155,12 @@ if (!isset($tipeAnimasi[$anim['animasi_tipe']])) $anim['animasi_tipe'] = 'fade-u
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <?php foreach ($settings as $s): ?>
                     <?php if (in_array($s['nama_pengaturan'], array_merge(['logo','logo_pramuka','logo_wosm','versi'], $animKeys))) continue; ?>
-                    <div class="<?= $s['nama_pengaturan'] === 'lokasi_map' ? 'md:col-span-2' : '' ?>">
+                    <div class="<?= in_array($s['nama_pengaturan'], ['lokasi_map', 'izin_informasi'], true) ? 'md:col-span-2' : '' ?>">
                         <label class="block text-sm font-medium text-gray-700 mb-1"><?= e($s['keterangan'] ?? $s['nama_pengaturan']) ?></label>
                         <?php if ($s['nama_pengaturan'] === 'lokasi_map'): ?>
                             <textarea name="settings[<?= e($s['nama_pengaturan']) ?>]" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none font-mono text-xs"><?= e($s['nilai']) ?></textarea>
+                        <?php elseif ($s['nama_pengaturan'] === 'izin_informasi'): ?>
+                            <textarea id="editor_izin_informasi" name="settings[izin_informasi]" rows="12" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"><?= safeHtml($s['nilai']) ?></textarea>
                         <?php else: ?>
                             <?php $isSecret = $s['nama_pengaturan'] === 'wa_api_key'; ?>
                             <input type="<?= $isSecret ? 'password' : 'text' ?>" name="settings[<?= e($s['nama_pengaturan']) ?>]" value="<?= $isSecret ? '' : e($s['nilai']) ?>" placeholder="<?= $isSecret && $s['nilai'] !== '' ? 'Tersimpan — kosongkan untuk mempertahankan' : '' ?>" autocomplete="off" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
@@ -189,6 +191,11 @@ previewLogo('logoWosmInput', 'logoWosmPreview');
 
 function saveSettings() {
     const form = document.getElementById('pengaturanForm');
+    if (typeof CKEDITOR !== 'undefined') {
+        for (let instance in CKEDITOR.instances) {
+            CKEDITOR.instances[instance].updateElement();
+        }
+    }
     const formData = new FormData(form);
 
     fetch('../proses/pengaturan.php', { method: 'POST', body: formData })
@@ -202,6 +209,26 @@ function saveSettings() {
     })
     .catch(() => Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan koneksi.', confirmButtonColor: '#047857' }));
 }
+</script>
+
+<style>
+.cke_notification_warning { display: none !important; }
+</style>
+<script src="https://cdn.ckeditor.com/4.22.1/full/ckeditor.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof CKEDITOR !== 'undefined') {
+        CKEDITOR.config.versionCheck = false;
+        CKEDITOR.config.allowedContent = true;
+        CKEDITOR.replace('editor_izin_informasi', {
+            height: 220,
+            removePlugins: 'elementspath',
+            resize_enabled: true,
+            versionCheck: false,
+            allowedContent: true
+        });
+    }
+});
 </script>
 
 <?php include __DIR__ . '/footer.php'; ?>

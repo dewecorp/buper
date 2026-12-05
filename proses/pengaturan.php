@@ -40,6 +40,10 @@ if ($action === 'edit') {
     while ($qKeys && $rk = mysqli_fetch_assoc($qKeys)) {
         $allowedKeys[$rk['nama_pengaturan']] = true;
     }
+    // Tambahan: teks halaman izin yang boleh diedit via form pengaturan.
+    foreach (['izin_judul', 'izin_subjudul', 'izin_informasi'] as $izinKey) {
+        $allowedKeys[$izinKey] = true;
+    }
 
     $success = 0;
     foreach ($settings as $key => $value) {

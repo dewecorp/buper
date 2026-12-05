@@ -5,7 +5,8 @@ $csrf = generateCSRFToken();
 $q = mysqli_query($conn, "SELECT * FROM profil WHERE id = 1");
 $profil = mysqli_fetch_assoc($q);
 $logoIzin = getPengaturan($conn, 'logo');
-$namaWebsiteIzin = getPengaturan($conn, 'nama_website') ?: 'Buper';
+$namaWebsiteIzin = getPengaturan($conn, 'nama_website') ?: 'Buper Jepara';
+$izin = getTeksIzin($conn);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -37,8 +38,8 @@ $namaWebsiteIzin = getPengaturan($conn, 'nama_website') ?: 'Buper';
 <?php include __DIR__ . '/navbar.php'; ?>
 
 <?php
-$pageTitle = 'Ajukan Izin Penggunaan';
-$pageSubtitle = 'Lengkapi formulir permohonan penggunaan Buper Kwarcab Jepara.';
+$pageTitle = $izin['judul'];
+$pageSubtitle = $izin['subjudul'];
 $pageIcon = 'bi-file-earmark-plus';
 include __DIR__ . '/page_header.php';
 ?>
@@ -52,15 +53,7 @@ include __DIR__ . '/page_header.php';
                     <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
                 <div class="text-sm text-gray-700 space-y-2">
-                    <p class="font-semibold text-emerald-800">Salam Pramuka,</p>
-                    <p>Apabila kakak-kakak berminat menggunakan <strong><?= e($namaWebsiteIzin) ?> Kwarcab Jepara</strong> untuk kegiatan kepramukaan atau kegiatan lainnya, silahkan mengajukan permohonan penggunaan Buper kepada Ketua Kwarcab Jepara. Dengan ketentuan sebagai berikut:</p>
-                    <ol class="list-decimal list-inside space-y-1 text-gray-600">
-                        <li>Isilah dengan lengkap form pengajuan di bawah.</li>
-                        <li>Unduh template <a href="../Form-Ijin-Pemakaian-Buper.docx" class="text-emerald-700 font-semibold underline hover:text-emerald-800" download>Surat Permohonan Penggunaan Buper</a>.</li>
-                        <li>Buat surat permohonan sesuai template.</li>
-                        <li>Kirimkan surat permohonan dalam form ini.</li>
-                        <li>Format surat dalam bentuk <strong>PDF</strong>. Ukuran maksimal <strong>2 MB</strong>.</li>
-                    </ol>
+                    <?= safeHtml($izin['informasi']) ?>
                 </div>
             </div>
         </div>

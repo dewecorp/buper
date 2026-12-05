@@ -140,7 +140,7 @@ function safeHtml($html) {
     $html = preg_replace('/<(script|style|iframe|object|embed|form|input|button|link|meta)[^>]*>.*?<\/\1\s*>/is', '', $html);
     $html = preg_replace('/\s+on\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
     $html = preg_replace('/(href|src)\s*=\s*([\'"]?)\s*javascript:[^"\'>\s]*/i', '$1=$2#', $html);
-    $allowed = '<p><br><b><strong><i><em><u><ul><ol><li><h1><h2><h3><h4><blockquote>';
+    $allowed = '<p><br><b><strong><i><em><u><ul><ol><li><h1><h2><h3><h4><blockquote><a>';
     return strip_tags($html, $allowed);
 }
 
@@ -261,6 +261,36 @@ CSS;
 JS;
 
     return $css . "\n" . $js;
+}
+
+/**
+ * Ambil teks halaman izin penggunaan dari tabel pengaturan.
+ * Informasi (salam + pengantar + instruksi) diambil dari 1 field bernama 'izin_informasi'.
+ * Nilai default dipakai bila admin belum mengisi.
+ */
+function getTeksIzin($conn): array
+{
+    $namaWeb = htmlspecialchars((getPengaturan($conn, 'nama_website') ?: 'Buper Jepara'), ENT_QUOTES, 'UTF-8');
+
+    $informasi = (string) getPengaturan($conn, 'izin_informasi');
+    if ($informasi === '') {
+        $informasi = "<p><strong>Salam Pramuka,</strong></p>"
+            . "<p>Apabila kakak-kakak berminat menggunakan <strong>{$namaWeb}</strong> untuk kegiatan kepramukaan atau kegiatan lainnya, silahkan mengajukan permohonan penggunaan Buper kepada Ketua Kwarcab Jepara. Dengan ketentuan sebagai berikut:</p>"
+            . "<ol>"
+            . "<li>Isi dengan lengkap form pengajuan di bawah.</li>"
+            . "<li>Unduh template Surat Permohonan Penggunaan Buper.</li>"
+            . "<li>Buat surat permohonan sesuai template.</li>"
+            . "<li>Kirimkan surat permohonan dalam form ini.</li>"
+            . "<li>Format surat dalam bentuk <strong>PDF</strong>. Ukuran maksimal <strong>2 MB</strong>.</li>"
+            . "</ol>";
+    }
+    $informasi = str_replace('{nama_website}', $namaWeb, $informasi);
+
+    return [
+        'judul'     => getPengaturan($conn, 'izin_judul') ?: 'Ajukan Izin Penggunaan',
+        'subjudul'  => getPengaturan($conn, 'izin_subjudul') ?: 'Lengkapi formulir permohonan penggunaan Buper Kwarcab Jepara.',
+        'informasi' => $informasi,
+    ];
 }
 
 /**
