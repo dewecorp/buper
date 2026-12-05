@@ -165,6 +165,7 @@ function deleteFasilitas(id) {
             const formData = new FormData();
             formData.append('action', 'delete');
             formData.append('id', id);
+            formData.append('csrf_token', '<?= e(generateCSRFToken()) ?>');
 
             fetch('../proses/fasilitas.php', { method: 'POST', body: formData })
             .then(res => res.json())

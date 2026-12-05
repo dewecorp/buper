@@ -14,12 +14,12 @@ $logoPramukaHero = getPengaturan($conn, 'logo_pramuka');
 $logoWosmLanding = getPengaturan($conn, 'logo_wosm');
 
 // Fetch fasilitas
-$q_fasilitas = mysqli_query($conn, "SELECT * FROM fasilitas ORDER BY nama_fasilitas ASC LIMIT 3");
+$q_fasilitas = mysqli_query($conn, "SELECT * FROM fasilitas ORDER BY nama_fasilitas ASC LIMIT 4");
 $fasilitas_list = [];
 while ($row = mysqli_fetch_assoc($q_fasilitas)) $fasilitas_list[] = $row;
 
 // Fetch pengelola
-$q_pengelola = mysqli_query($conn, "SELECT * FROM pengelola WHERE status='aktif' ORDER BY urutan ASC LIMIT 3");
+$q_pengelola = mysqli_query($conn, "SELECT * FROM pengelola WHERE status='aktif' ORDER BY urutan ASC LIMIT 4");
 $pengelola_list = [];
 while ($row = mysqli_fetch_assoc($q_pengelola)) $pengelola_list[] = $row;
 
@@ -89,15 +89,23 @@ $animasi = getLandingAnimasi($conn);
         .btn-anim:hover::after { left: 130%; }
         .btn-anim:active { transform: translateY(-1px) scale(0.99); }
         .pengelola-card {
-            transition: translate 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            transition: translate 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
         }
         .pengelola-card:hover {
-            translate: 0 -6px;
-            box-shadow: 0 18px 32px -12px rgba(62, 39, 35, 0.3);
-            border-color: #bcaaa4;
+            translate: 0 -8px;
+            box-shadow: 0 28px 50px -26px rgba(62, 39, 35, 0.5);
+            border-color: #d8b4fe;
         }
-        .pengelola-foto img { transition: transform 0.5s ease; }
-        .pengelola-card:hover .pengelola-foto img { transform: scale(1.07); }
+        .pengelola-foto img { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+        .pengelola-card:hover .pengelola-foto img { transform: scale(1.06); }
+        .pengelola-overlay { transition: opacity 0.35s ease; }
+        .pengelola-card:hover .pengelola-overlay { opacity: 1; }
+        .pengelola-shine {
+            background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.35) 45%, transparent 70%);
+            transform: translateX(-120%);
+            transition: transform 0.8s ease;
+        }
+        .pengelola-card:hover .pengelola-shine { transform: translateX(120%); }
         details.menu-group > summary { list-style: none; cursor: pointer; }
         details.menu-group > summary::-webkit-details-marker { display: none; }
         details.menu-group[open] .menu-chevron { transform: rotate(180deg); }
@@ -129,9 +137,10 @@ $animasi = getLandingAnimasi($conn);
         @media (prefers-reduced-motion: reduce) {
             .btn-anim, .btn-anim::after { transition: none !important; }
             .btn-anim:hover, .btn-anim:active { transform: none !important; }
-            .pengelola-card, .pengelola-foto img { transition: none !important; }
+            .pengelola-card, .pengelola-foto img, .pengelola-overlay, .pengelola-shine { transition: none !important; }
             .pengelola-card:hover { translate: none !important; }
             .pengelola-card:hover .pengelola-foto img { transform: none !important; }
+            .pengelola-card:hover .pengelola-shine { transform: none !important; }
         }
     </style>
     <?= landingAnimAssets($animasi) ?>
@@ -257,22 +266,51 @@ $animasi = getLandingAnimasi($conn);
             <h2 class="text-3xl font-bold text-brown-800 mb-2">Susunan Pengelola</h2>
             <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
         </div>
-        <div class="grid md:grid-cols-3 gap-8">
-            <?php $i = 1; foreach ($pengelola_list as $p): ?>
-            <div class="pengelola-card bg-white rounded-2xl shadow-md border border-gray-200 p-5 min-h-[400px] flex flex-col text-center"<?= landingAnimAttr($animasi, $i++) ?>>
-                <div class="pengelola-foto w-full aspect-square rounded-xl bg-brown-700 flex items-center justify-center text-white overflow-hidden shadow-sm">
-                    <?php if (!empty($p['foto'])): ?>
-                        <img src="<?= e($p['foto']) ?>" alt="<?= e($p['nama']) ?>" class="w-full h-full object-cover">
-                    <?php else: ?>
-                        <i class="bi bi-person-fill text-7xl"></i>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+            <?php $i = 1; foreach ($pengelola_list as $p): $nomor = $i; ?>
+            <div class="pengelola-card group relative overflow-hidden bg-white rounded-[28px] border border-brown-100/70 p-4 sm:p-5 shadow-[0_12px_32px_-24px_rgba(62,39,35,0.45)]"<?= landingAnimAttr($animasi, $i++) ?>>
+                <span class="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br from-emerald-100 to-purple-100 opacity-80 blur-2xl"></span>
+
+                <div class="pengelola-foto relative aspect-square w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-purple-600 to-purple-900 text-white">
+                    <?php
+                    $namaPengelola = $p['nama'] ?? '';
+                    if (!empty($p['foto'])): ?>
+                        <img src="<?= e($p['foto']) ?>" alt="<?= e($namaPengelola) ?>" class="w-full h-full object-cover" loading="lazy">
+                    <?php else:
+                        $kataNama = preg_split('/\s+/', trim($namaPengelola));
+                        $inisial = strtoupper(substr($kataNama[0] ?? '', 0, 1) . substr($kataNama[1] ?? '', 0, 1));
+                        if ($inisial === '') $inisial = 'P';
+                    ?>
+                        <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-500 via-purple-600 to-purple-800">
+                            <span class="text-6xl font-black tracking-tight text-white/90 drop-shadow-sm"><?= e($inisial) ?></span>
+                        </div>
                     <?php endif; ?>
+
+                    <div class="pengelola-overlay pointer-events-none absolute inset-0 opacity-0 bg-gradient-to-t from-purple-950/60 via-transparent to-transparent"></div>
+                    <div class="pengelola-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 skew-x-[-18deg]"></div>
+
+                    <span class="absolute left-3 top-3 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-white/90 px-2 text-[11px] font-bold text-brown-800 shadow-sm backdrop-blur">
+                        <?= str_pad((string) $nomor, 2, '0', STR_PAD_LEFT) ?>
+                    </span>
                 </div>
-                <div class="pt-5 pb-1 flex-1 flex flex-col items-center justify-center">
-                    <h3 class="text-lg font-bold text-brown-800"><?= e($p['nama']) ?></h3>
-                    <p class="text-emerald-600 font-medium text-sm"><?= e($p['jabatan']) ?></p>
+
+                <div class="relative px-1 pt-5 pb-1">
+                    <h3 class="text-lg font-bold tracking-tight text-brown-900 transition-colors group-hover:text-purple-800">
+                        <?= e($p['nama']) ?>
+                    </h3>
+                    <div class="mt-2 flex items-center gap-2">
+                        <span class="h-px w-6 bg-gradient-to-r from-emerald-500 to-purple-400"></span>
+                        <p class="text-sm font-semibold text-emerald-700"><?= e($p['jabatan']) ?></p>
+                    </div>
                 </div>
             </div>
             <?php endforeach; ?>
+            <?php if (empty($pengelola_list)): ?>
+            <div class="col-span-full text-center py-12 text-gray-400">
+                <i class="bi bi-people text-4xl block mb-2"></i>
+                Belum ada data pengelola.
+            </div>
+            <?php endif; ?>
         </div>
         <div class="text-center mt-10"<?= landingAnimAttr($animasi, 4) ?>>
             <a href="landing/pengelola.php" class="btn-anim inline-block px-7 py-3 bg-brown-700 hover:bg-brown-600 text-white font-semibold rounded-lg shadow-lg transition-colors">Lihat Semua Pengelola</a>
@@ -287,7 +325,7 @@ $animasi = getLandingAnimasi($conn);
             <h2 class="text-3xl font-bold text-brown-800 mb-2">Fasilitas Kami</h2>
             <div class="w-20 h-1 bg-gradient-to-r from-brown-700 to-emerald-500 mx-auto rounded"></div>
         </div>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
             <?php $i = 1; foreach ($fasilitas_list as $f): ?>
             <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow"<?= landingAnimAttr($animasi, $i++) ?>>
                 <?php if (!empty($f['gambar'])): ?>

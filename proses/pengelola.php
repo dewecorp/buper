@@ -98,6 +98,56 @@ if ($action === 'add') {
         mysqli_stmt_close($stmt);
         jsonResponse(false, 'Gagal: ' . mysqli_error($conn));
     }
+} elseif ($action === 'import') {
+    $rowsJson = $_POST['rows'] ?? '';
+    $rows = json_decode($rowsJson, true);
+    if (!is_array($rows) || empty($rows)) jsonResponse(false, 'Tidak ada data yang bisa diimpor.');
+    if (count($rows) > 500) jsonResponse(false, 'Maksimal 500 baris per impor.');
+
+    $data = [];
+    $invalid = [];
+    foreach ($rows as $i => $r) {
+        $nama    = trim((string) ($r['nama'] ?? ''));
+        $jabatan = trim((string) ($r['jabatan'] ?? ''));
+        $urutan  = (int) ($r['urutan'] ?? 0);
+        $status  = strtolower(trim((string) ($r['status'] ?? 'aktif')));
+
+        if ($nama === '' || $jabatan === '') {
+            $invalid[] = 'Baris ' . ($i + 2);
+            continue;
+        }
+        if (!in_array($status, ['aktif', 'nonaktif'], true)) $status = 'aktif';
+
+        $data[] = [$nama, $jabatan, $urutan, $status];
+    }
+
+    if (!empty($invalid)) {
+        jsonResponse(false, 'Nama dan jabatan wajib diisi pada: ' . implode(', ', array_slice($invalid, 0, 10)) . (count($invalid) > 10 ? ' dan lainnya' : '') . '.');
+    }
+    if (empty($data)) jsonResponse(false, 'Tidak ada data valid yang bisa diimpor.');
+
+    $stmt = mysqli_prepare($conn, "INSERT INTO pengelola (nama, jabatan, urutan, status) VALUES (?, ?, ?, ?)");
+    if (!$stmt) jsonResponse(false, 'Gagal menyiapkan query.');
+
+    mysqli_begin_transaction($conn);
+    $success = 0;
+    try {
+        foreach ($data as $row) {
+            mysqli_stmt_bind_param($stmt, 'ssis', $row[0], $row[1], $row[2], $row[3]);
+            if (!mysqli_stmt_execute($stmt)) {
+                throw new Exception(mysqli_stmt_error($stmt));
+            }
+            $success++;
+        }
+        mysqli_commit($conn);
+        mysqli_stmt_close($stmt);
+        catatAktivitas($conn, "Mengimpor {$success} data pengelola", "tambah");
+        jsonResponse(true, "Berhasil mengimpor {$success} data pengelola.", ['count' => $success]);
+    } catch (Exception $e) {
+        mysqli_rollback($conn);
+        mysqli_stmt_close($stmt);
+        jsonResponse(false, 'Impor dibatalkan: ' . $e->getMessage());
+    }
 } else {
     jsonResponse(false, 'Aksi tidak dikenal.');
 }

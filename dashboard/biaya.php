@@ -209,6 +209,7 @@ function deleteBiaya(id) {
             const formData = new FormData();
             formData.append('action', 'delete');
             formData.append('id', id);
+            formData.append('csrf_token', '<?= e(generateCSRFToken()) ?>');
             fetch('../proses/biaya.php', { method: 'POST', body: formData })
             .then(res => res.json())
             .then(data => {

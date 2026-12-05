@@ -17,9 +17,15 @@ while ($row = mysqli_fetch_assoc($q)) $daftar[] = $row;
             <h1 class="text-2xl font-semibold text-gray-800">Data Pengelola</h1>
             <p class="text-sm text-gray-500">Kelola data pengelola Buper.</p>
         </div>
-        <button onclick="openAddModal()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg shadow hover:bg-emerald-700 transition-colors">
-            + Tambah Pengelola
-        </button>
+        <div class="flex items-center gap-2">
+            <button onclick="openImportModal()" class="bg-purple-700 text-white px-4 py-2 rounded-lg shadow hover:bg-purple-800 transition-colors flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                Impor Excel
+            </button>
+            <button onclick="openAddModal()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg shadow hover:bg-emerald-700 transition-colors">
+                + Tambah Pengelola
+            </button>
+        </div>
     </div>
 
     <div class="bg-white rounded-lg shadow p-6 border border-gray-200">
@@ -128,8 +134,64 @@ while ($row = mysqli_fetch_assoc($q)) $daftar[] = $row;
         </div>
     </div>
 
+    <!-- Modal Impor Excel -->
+    <div id="importModal" class="modal-dashboard modal-dashboard-lg hidden">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900">Impor Data Pengelola</h3>
+                        <p class="text-xs text-gray-500 mt-1">Unggah file Excel sesuai template.</p>
+                    </div>
+                    <button type="button" onclick="closeImportModal()" class="text-gray-500 hover:text-gray-800 text-2xl leading-none">&times;</button>
+                </div>
+
+                <div class="bg-purple-50 border border-purple-200 rounded-xl p-4 mb-5">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center flex-shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-semibold text-purple-800">Template Excel</p>
+                            <p class="text-xs text-gray-600 mt-1">Kolom: <strong>Nama</strong>, <strong>Jabatan</strong>, <strong>Urutan</strong>, <strong>Status</strong> (aktif/nonaktif).</p>
+                            <button type="button" onclick="downloadTemplatePengelola()" class="mt-3 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-purple-200 text-purple-700 text-xs font-semibold hover:bg-purple-100 transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
+                                Unduh Template
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="importForm">
+                    <input type="hidden" name="csrf_token" id="import_csrf" value="<?= e(generateCSRFToken()) ?>">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">File Excel <span class="text-red-500">*</span></label>
+                        <input type="file" name="file" id="importFile" accept=".xlsx,.xls,.csv" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none">
+                        <p class="text-xs text-gray-400 mt-1">Format: XLSX, XLS, atau CSV. Maksimal 500 baris.</p>
+                    </div>
+
+                    <div id="importProgressWrap" class="hidden mb-4">
+                        <div class="flex items-center justify-between text-xs text-gray-500 mb-1">
+                            <span id="importProgressLabel">Memproses...</span>
+                            <span id="importProgressText">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                            <div id="importProgressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-200" style="width:0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end space-x-3 mt-6">
+                        <button type="button" onclick="closeImportModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">Batal</button>
+                        <button type="submit" id="importSubmitBtn" class="px-4 py-2 bg-emerald-600 text-white rounded-lg shadow hover:bg-emerald-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">Impor</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
@@ -167,6 +229,7 @@ function deletePengelola(id) {
             const formData = new FormData();
             formData.append('action', 'delete');
             formData.append('id', id);
+            formData.append('csrf_token', '<?= e(generateCSRFToken()) ?>');
 
             fetch('../proses/pengelola.php', { method: 'POST', body: formData })
             .then(res => res.json())
@@ -197,6 +260,179 @@ document.getElementById('pengelolaForm').addEventListener('submit', function(e) 
         }
     })
     .catch(() => Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan koneksi.', confirmButtonColor: '#047857' }));
+});
+
+// ===== Impor Excel =====
+var importProgressTimer = null;
+
+function setImportProgress(pct, label) {
+    document.getElementById('importProgressBar').style.width = pct + '%';
+    document.getElementById('importProgressText').textContent = pct + '%';
+    if (label !== undefined) {
+        document.getElementById('importProgressLabel').textContent = label;
+    }
+}
+
+function openImportModal() {
+    document.getElementById('importForm').reset();
+    document.getElementById('importProgressWrap').classList.add('hidden');
+    document.getElementById('importSubmitBtn').disabled = false;
+    setImportProgress(0, 'Memproses...');
+    openModal('importModal');
+}
+
+function closeImportModal() {
+    if (importProgressTimer) {
+        clearInterval(importProgressTimer);
+        importProgressTimer = null;
+    }
+    document.getElementById('importSubmitBtn').disabled = false;
+    closeModal('importModal');
+}
+
+function finishImportError(message) {
+    if (importProgressTimer) {
+        clearInterval(importProgressTimer);
+        importProgressTimer = null;
+    }
+    setImportProgress(100, 'Gagal');
+    document.getElementById('importSubmitBtn').disabled = false;
+    Swal.fire({ icon: 'error', title: 'Gagal', text: message, confirmButtonColor: '#047857' });
+}
+
+function downloadTemplatePengelola() {
+    if (typeof XLSX === 'undefined') {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: 'Library Excel tidak dapat dimuat. Periksa koneksi internet.', confirmButtonColor: '#047857' });
+        return;
+    }
+    var data = [
+        ['Nama', 'Jabatan', 'Urutan', 'Status'],
+        ['Contoh Nama', 'Kepala Pengelola', 1, 'aktif']
+    ];
+    var ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = [{ wch: 32 }, { wch: 32 }, { wch: 10 }, { wch: 16 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Pengelola');
+    XLSX.writeFile(wb, 'template-import-pengelola.xlsx');
+}
+
+function sendImportRows(rows) {
+    var formData = new FormData();
+    formData.append('action', 'import');
+    formData.append('csrf_token', document.getElementById('import_csrf').value);
+    formData.append('rows', JSON.stringify(rows));
+
+    var pct = 35;
+    importProgressTimer = setInterval(function () {
+        pct = Math.min(90, pct + 4);
+        setImportProgress(Math.round(pct), 'Mengimpor data...');
+    }, 300);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '../proses/pengelola.php', true);
+    xhr.onload = function () {
+        if (importProgressTimer) {
+            clearInterval(importProgressTimer);
+            importProgressTimer = null;
+        }
+        var data = null;
+        try {
+            data = JSON.parse(xhr.responseText);
+        } catch (err) {
+            setImportProgress(100, 'Gagal membaca respons');
+            finishImportError('Respons server tidak valid.');
+            return;
+        }
+        setImportProgress(100, 'Selesai');
+        setTimeout(function () {
+            document.getElementById('importSubmitBtn').disabled = false;
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: data.message,
+                    confirmButtonColor: '#047857'
+                }).then(function () { location.reload(); });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal',
+                    text: data.message,
+                    confirmButtonColor: '#047857'
+                });
+            }
+        }, 350);
+    };
+    xhr.onerror = function () {
+        if (importProgressTimer) {
+            clearInterval(importProgressTimer);
+            importProgressTimer = null;
+        }
+        setImportProgress(100, 'Koneksi gagal');
+        finishImportError('Terjadi kesalahan koneksi saat mengimpor.');
+    };
+    xhr.send(formData);
+}
+
+document.getElementById('importForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var file = document.getElementById('importFile').files[0];
+    if (!file) {
+        Swal.fire({ icon: 'warning', title: 'File belum dipilih', text: 'Pilih file Excel terlebih dahulu.', confirmButtonColor: '#047857' });
+        return;
+    }
+    if (typeof XLSX === 'undefined') {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: 'Library Excel tidak dapat dimuat. Periksa koneksi internet.', confirmButtonColor: '#047857' });
+        return;
+    }
+
+    document.getElementById('importProgressWrap').classList.remove('hidden');
+    document.getElementById('importSubmitBtn').disabled = true;
+    setImportProgress(5, 'Membaca file...');
+
+    var reader = new FileReader();
+    reader.onerror = function () {
+        finishImportError('Gagal membaca file.');
+    };
+    reader.onload = function (ev) {
+        try {
+            var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            var ws = wb.Sheets[wb.SheetNames[0]];
+            if (!ws) throw new Error('Sheet tidak ditemukan pada file.');
+
+            var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
+            if (aoa.length < 2) throw new Error('File tidak memiliki data. Gunakan template yang tersedia.');
+
+            var headers = aoa[0].map(function (h) { return String(h || '').trim().toLowerCase(); });
+            var idx = {
+                nama: headers.indexOf('nama'),
+                jabatan: headers.indexOf('jabatan'),
+                urutan: headers.indexOf('urutan'),
+                status: headers.indexOf('status')
+            };
+            if (idx.nama < 0 || idx.jabatan < 0) {
+                throw new Error('Kolom Nama dan Jabatan wajib ada. Gunakan template yang tersedia.');
+            }
+
+            var rows = aoa.slice(1).map(function (r) {
+                return {
+                    nama: String(r[idx.nama] || '').trim(),
+                    jabatan: String(r[idx.jabatan] || '').trim(),
+                    urutan: idx.urutan >= 0 ? String(r[idx.urutan] || '').trim() : '',
+                    status: idx.status >= 0 ? String(r[idx.status] || '').trim().toLowerCase() : 'aktif'
+                };
+            }).filter(function (r) { return r.nama !== '' || r.jabatan !== ''; });
+
+            if (!rows.length) throw new Error('Tidak ada baris data yang bisa diimpor.');
+            if (rows.length > 500) throw new Error('Maksimal 500 baris per impor. File berisi ' + rows.length + ' baris.');
+
+            setImportProgress(35, 'Mengimpor data...');
+            sendImportRows(rows);
+        } catch (err) {
+            finishImportError(err.message || 'File Excel tidak valid.');
+        }
+    };
+    reader.readAsArrayBuffer(file);
 });
 </script>
 
